@@ -1,6 +1,16 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+};
+
+export async function OPTIONS() {
+  return NextResponse.json({}, { headers: corsHeaders });
+}
+
 function normalizePhone(raw?: string): string | null {
   if (!raw) return null;
   let cleaned = raw.replace(/[^\d+]/g, '').trim();
@@ -22,14 +32,14 @@ export async function POST(req: Request) {
     if (!userEmail) {
       return NextResponse.json(
         { success: false, error: 'User account email is required. Please set your account in the extension.' },
-        { status: 400 }
+        { status: 400, headers: corsHeaders }
       );
     }
 
     if (!leads || !Array.isArray(leads) || leads.length === 0) {
       return NextResponse.json(
         { success: false, error: 'No leads provided in batch.' },
-        { status: 400 }
+        { status: 400, headers: corsHeaders }
       );
     }
 
@@ -41,25 +51,25 @@ export async function POST(req: Request) {
     if (!user) {
       return NextResponse.json(
         { success: false, error: `Account "${userEmail}" not found. Please sign up on MakeYourLeads first.` },
-        { status: 404 }
+        { status: 404, headers: corsHeaders }
       );
     }
 
     if (!user.isActive) {
       return NextResponse.json(
         { success: false, error: 'Your account is inactive. Please contact support.' },
-        { status: 403 }
+        { status: 403, headers: corsHeaders }
       );
     }
 
     if (user.creditsBalance <= 0) {
       return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Insufficient credits! You have 0 credits left. Please top up your account on MakeYourLeads dashboard.',
+        {
+          success: false,
+          error: 'You have 0 credits remaining. Please top up your MakeYourLeads account to continue scraping.',
           creditsBalance: 0
         },
-        { status: 402 }
+        { status: 402, headers: corsHeaders }
       );
     }
 
@@ -133,19 +143,19 @@ export async function POST(req: Request) {
         message: `Successfully synced ${savedCount} leads! Consumed ${savedCount} credits.`,
         savedCount,
         creditsRemaining: updatedUser.creditsBalance,
-      });
+      }, { headers: corsHeaders });
     } else {
       return NextResponse.json({
         success: false,
         error: 'No leads with verified phone numbers or contacts were found in this batch.',
         creditsRemaining: user.creditsBalance,
-      });
+      }, { headers: corsHeaders });
     }
   } catch (error: any) {
     console.error('MakeYourLeads sync error:', error);
     return NextResponse.json(
       { success: false, error: error.message || 'Internal server error' },
-      { status: 500 }
+      { status: 500, headers: corsHeaders }
     );
   }
 }

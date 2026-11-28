@@ -4,283 +4,513 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MakeYourLeads Extractor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-dark: #07090e;
+      --card-bg: #0f141f;
+      --card-inner: #151c2c;
+      --border-color: #1e293b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-glow: rgba(37, 99, 235, 0.35);
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.12);
+      --red: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+
     body {
       width: 360px;
       padding: 16px;
-      background-color: #0b0f17;
-      color: #f8fafc;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      overflow-x: hidden;
     }
+
+    /* Header */
     .header {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 14px;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
       gap: 10px;
-      margin-bottom: 12px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid #1e293b;
     }
-    .header img {
-      height: 28px;
-      width: auto;
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
       object-fit: contain;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
     }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+    .brand-badge {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(37, 99, 235, 0.2);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    /* Account Card */
     .account-card {
-      background: #111827;
-      border: 1px solid #1f2937;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 12px 14px;
       margin-bottom: 12px;
+      position: relative;
     }
-    .account-row {
+    .account-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 11px;
+      margin-bottom: 8px;
     }
-    .account-email {
-      color: #38bdf8;
-      font-weight: 700;
-      max-width: 180px;
+    .account-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .btn-link {
+      background: none;
+      border: none;
+      color: #60a5fa;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .btn-link:hover {
+      color: #93c5fd;
+      text-decoration: underline;
+    }
+    .user-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-inner);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .user-email {
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      max-width: 190px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .account-credits {
+    .credit-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    /* Account Link Form */
+    .link-form {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .link-form label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+    .input-row {
+      display: flex;
+      gap: 6px;
+    }
+    .input-text {
+      flex: 1;
+      padding: 8px 10px;
+      background: var(--card-inner);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input-text:focus {
+      border-color: var(--primary);
+    }
+    .btn-verify {
+      padding: 8px 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-verify:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Warning & Notice banner */
+    .alert-banner {
       display: flex;
       align-items: center;
-      gap: 4px;
-      margin-top: 6px;
-      font-size: 11px;
-      color: #34d399;
-      font-weight: 700;
-    }
-    .btn-link {
-      background: transparent;
-      border: none;
-      color: #94a3b8;
-      cursor: pointer;
-      font-size: 10px;
-      text-decoration: underline;
-    }
-    .btn-link:hover {
-      color: #fff;
-    }
-    .link-prompt-box {
+      gap: 8px;
       background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      padding: 10px;
-      border-radius: 10px;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: 8px;
+      padding: 8px 10px;
       font-size: 11px;
-      color: #f87171;
+      color: #fca5a5;
+      font-weight: 500;
       margin-bottom: 12px;
     }
+
+    /* Platform Status Badge */
     .platform-status {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      border-radius: 8px;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
       font-size: 12px;
       font-weight: 600;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .status-maps {
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(16, 185, 129, 0.3);
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
       color: #34d399;
     }
     .status-linkedin {
-      background: rgba(14, 165, 233, 0.15);
-      border: 1px solid rgba(14, 165, 233, 0.3);
-      color: #38bdf8;
+      background: rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #60a5fa;
     }
     .status-inactive {
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      color: #f87171;
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-dim);
     }
+
+    /* Fields */
     .field-group {
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
-    label {
-      display: block;
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       font-size: 11px;
       font-weight: 600;
-      color: #94a3b8;
-      margin-bottom: 4px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
     }
-    input[type="number"], input[type="text"] {
+    .field-input {
       width: 100%;
-      padding: 8px 10px;
-      background: #111827;
-      border: 1px solid #1f2937;
-      border-radius: 8px;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    input:focus {
-      outline: none;
-      border-color: #38bdf8;
-    }
-    .btn {
-      width: 100%;
-      padding: 10px;
+      padding: 9px 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
       border-radius: 10px;
-      font-size: 12px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      transition: all 0.15s;
+    }
+    .field-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    /* Primary Action Buttons */
+    .btn-main {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       border: none;
-      transition: all 0.2s;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
+      transition: all 0.2s;
     }
-    .btn-primary {
-      background: linear-gradient(135deg, #0284c7, #0ea5e9);
-      color: #fff;
+    .btn-scrape {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      box-shadow: 0 4px 14px var(--primary-glow);
     }
-    .btn-primary:hover {
-      background: linear-gradient(135deg, #0369a1, #0284c7);
+    .btn-scrape:hover:not(:disabled) {
+      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      transform: translateY(-1px);
+    }
+    .btn-scrape:disabled {
+      background: #1e293b;
+      color: #64748b;
+      cursor: not-allowed;
+      box-shadow: none;
     }
     .btn-stop {
-      background: #dc2626;
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
       color: #fff;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.3);
     }
-    .btn-sync {
-      background: linear-gradient(135deg, #059669, #10b981);
-      color: #fff;
-      margin-top: 8px;
+    .btn-stop:hover {
+      background: #b91c1c;
     }
-    .btn-download {
-      background: #1f2937;
-      color: #e2e8f0;
-      border: 1px solid #374151;
-      margin-top: 8px;
-    }
-    .btn-download:hover {
-      background: #374151;
-    }
+
+    /* Live Progress Card */
     .progress-box {
-      margin-top: 12px;
-      padding: 10px;
-      background: #111827;
-      border-radius: 8px;
-      border: 1px solid #1f2937;
-      font-size: 11px;
-    }
-    .progress-text {
-      color: #e2e8f0;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-    .progress-status {
-      color: #94a3b8;
-      font-size: 10px;
-      word-break: break-all;
-    }
-    .results-box {
-      margin-top: 12px;
+      margin-top: 14px;
       padding: 12px;
-      background: #111827;
-      border: 1px solid #1f2937;
+      background: var(--card-bg);
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      display: none;
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .progress-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .progress-indicator {
+      font-size: 10px;
+      color: var(--emerald);
+      font-weight: 600;
+    }
+    .progress-detail {
+      font-size: 10px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Results / Export Box */
+    .results-box {
+      margin-top: 14px;
+      padding: 14px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
       border-radius: 12px;
       display: none;
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     .results-title {
       font-size: 13px;
       font-weight: 800;
-      color: #34d399;
+      color: var(--emerald);
       margin-bottom: 4px;
     }
-    .results-subtitle {
+    .results-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .btn-action-sync {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      margin-bottom: 8px;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    }
+    .btn-action-sync:hover:not(:disabled) {
+      background: linear-gradient(135deg, #047857, #059669);
+    }
+    .btn-action-direct {
+      background: var(--card-inner);
+      color: #e2e8f0;
+      border: 1px solid var(--border-color);
+    }
+    .btn-action-direct:hover:not(:disabled) {
+      background: #1e293b;
+      color: #fff;
+    }
+
+    /* Advanced Settings Accordion */
+    .settings-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      margin-top: 12px;
       font-size: 10px;
-      color: #94a3b8;
-      margin-bottom: 10px;
+      color: var(--text-dim);
+      cursor: pointer;
+      user-select: none;
+    }
+    .settings-toggle:hover {
+      color: var(--text-muted);
+    }
+    .settings-panel {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-color);
     }
   </style>
 </head>
 <body>
+  <!-- Header -->
   <div class="header">
-    <img src="icon48.png" alt="MakeYourLeads" style="width: 24px; height: 24px; border-radius: 6px;">
-    <span style="font-weight: 800; font-size: 14px; color: #fff;">MakeYourLeads Extractor</span>
-  </div>
-
-  <!-- Mandatory Account Linking Prompt -->
-  <div id="unlinkedWarning" class="link-prompt-box" style="display: none;">
-    ⚠️ Please link your MakeYourLeads account email below to verify credits before scraping!
-  </div>
-
-  <!-- Connected User Account Badge -->
-  <div class="account-card">
-    <div class="account-row">
+    <div class="brand-wrap">
+      <img src="icon48.png" alt="MakeYourLeads" class="brand-icon">
       <div>
-        <span style="color:#94a3b8;">Account:</span>
-        <span id="userEmailDisplay" class="account-email">Not Linked</span>
+        <div class="brand-title">MakeYourLeads</div>
+        <div style="font-size: 10px; color: var(--text-muted);">Lead Extractor Engine</div>
       </div>
-      <button id="changeAccountBtn" class="btn-link">Link Account</button>
     </div>
-    <div id="creditsRow" class="account-credits" style="display: none;">
-      <span>💎 Credits Available:</span>
-      <span id="creditsValue">0</span>
+    <span class="brand-badge">Pro Extractor</span>
+  </div>
+
+  <!-- Mandatory Account Alert -->
+  <div id="unlinkedWarning" class="alert-banner" style="display: none;">
+    <span>⚠️</span>
+    <span>Please link your account email below to verify credits.</span>
+  </div>
+
+  <!-- Account Card -->
+  <div class="account-card">
+    <div class="account-header">
+      <span class="account-label">Linked Account</span>
+      <button id="changeAccountBtn" class="btn-link">Change</button>
+    </div>
+    <div class="user-pill">
+      <span id="userEmailDisplay" class="user-email">Checking account...</span>
+      <span id="creditsBadge" class="credit-badge" style="display: none;">
+        <span>⚡</span>
+        <span id="creditsValue">0 Credits</span>
+      </span>
     </div>
   </div>
 
   <!-- Account Link Input Form -->
-  <div id="accountInputBox" class="field-group" style="display: none;">
+  <div id="accountInputBox" class="link-form">
     <label for="userEmailInput">Enter Your MakeYourLeads Account Email</label>
-    <div style="display: flex; gap: 6px;">
-      <input type="text" id="userEmailInput" placeholder="name@company.com" style="flex: 1;">
-      <button id="saveAccountBtn" class="btn btn-primary" style="width: auto; padding: 6px 14px; font-size: 11px;">Verify</button>
+    <div class="input-row">
+      <input type="email" id="userEmailInput" placeholder="name@company.com" class="input-text">
+      <button id="saveAccountBtn" class="btn-verify">Link & Verify</button>
     </div>
   </div>
 
+  <!-- Detected Platform Status -->
   <div id="platformStatus" class="platform-status status-inactive">
-    Detecting active tab...
+    <span>🔍</span>
+    <span id="platformText">Detecting search page...</span>
   </div>
 
+  <!-- Lead Limit Input -->
   <div class="field-group">
-    <label for="leadCount">Target Lead Limit</label>
-    <input type="number" id="leadCount" value="50" min="5" max="1000">
+    <div class="field-label">
+      <span>Target Leads to Extract</span>
+      <span style="font-size: 10px; color: var(--text-dim);">Max 1,000</span>
+    </div>
+    <input type="number" id="leadCount" value="50" min="5" max="1000" class="field-input">
   </div>
 
-  <div class="field-group">
-    <label for="serverUrl">MakeYourLeads Web URL</label>
-    <input type="text" id="serverUrl" value="http://localhost:3000">
-  </div>
-
-  <button id="startBtn" class="btn btn-primary" disabled>
-    🚀 Start Lead Extraction
+  <!-- Action Buttons -->
+  <button id="startBtn" class="btn-main btn-scrape" disabled>
+    <span>🚀</span>
+    <span id="startBtnText">Start Lead Extraction</span>
   </button>
 
-  <button id="stopBtn" class="btn btn-stop" style="display: none;">
-    🛑 Stop Scraping & Save Progress
+  <button id="stopBtn" class="btn-main btn-stop" style="display: none; margin-top: 10px;">
+    <span>🛑</span>
+    <span>Stop & Save Extracted Leads</span>
   </button>
 
-  <div id="progressBox" class="progress-box" style="display: none;">
-    <div id="progressText" class="progress-text">Progress: 0 / 50 leads</div>
-    <div id="progressStatus" class="progress-status">Initializing...</div>
+  <!-- Live Progress Box -->
+  <div id="progressBox" class="progress-box">
+    <div class="progress-top">
+      <span id="progressText" class="progress-count">Scraped: 0 / 50</span>
+      <span class="progress-indicator">● Active</span>
+    </div>
+    <div id="progressStatus" class="progress-detail">Initializing scraper...</div>
   </div>
 
-  <!-- Results Decision Box -->
+  <!-- Results / Export Card -->
   <div id="resultsBox" class="results-box">
-    <div id="resultsCount" class="results-title">🎉 50 Leads Collected!</div>
-    <div class="results-subtitle">Choose how you want to export your leads:</div>
+    <div id="resultsCount" class="results-title">🎉 Extraction Complete!</div>
+    <div class="results-desc">Select how you want to export your verified leads:</div>
 
-    <button id="syncAndDownloadBtn" class="btn btn-sync">
-      ☁️ Save to Dashboard & Download CSV
+    <button id="syncAndDownloadBtn" class="btn-main btn-action-sync">
+      <span>☁️</span>
+      <span>Save to Dashboard & Download CSV</span>
     </button>
     
-    <button id="directDownloadBtn" class="btn btn-download">
-      📥 Download Direct CSV (Consumes Credits)
+    <button id="directDownloadBtn" class="btn-main btn-action-direct">
+      <span>📥</span>
+      <span>Download Direct CSV (Credit Only)</span>
     </button>
+  </div>
+
+  <!-- Optional Settings (Hidden by default so URL doesn't look weird) -->
+  <div id="settingsToggle" class="settings-toggle">
+    <span>⚙️ Server Settings</span>
+  </div>
+  <div id="settingsPanel" class="settings-panel">
+    <div class="field-group" style="margin-bottom: 0;">
+      <div class="field-label">
+        <span>MakeYourLeads Web URL</span>
+      </div>
+      <input type="text" id="serverUrl" value="http://localhost:3000" class="field-input" style="font-size: 11px; padding: 6px 10px;">
+    </div>
   </div>
 
   <script src="popup.js"></script>

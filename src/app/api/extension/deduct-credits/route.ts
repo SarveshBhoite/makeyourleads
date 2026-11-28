@@ -1,6 +1,16 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+};
+
+export async function OPTIONS() {
+  return NextResponse.json({}, { headers: corsHeaders });
+}
+
 /**
  * POST /api/extension/deduct-credits
  * Deducts credits when user downloads directly from extension without syncing to dashboard.
@@ -10,12 +20,18 @@ export async function POST(req: Request) {
     const { userEmail, count, searchQuery, source } = await req.json();
 
     if (!userEmail) {
-      return NextResponse.json({ success: false, error: 'User email required' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: 'User email required' },
+        { status: 400, headers: corsHeaders }
+      );
     }
 
     const leadCount = parseInt(count, 10);
     if (!leadCount || leadCount <= 0) {
-      return NextResponse.json({ success: false, error: 'Invalid lead count' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: 'Invalid lead count' },
+        { status: 400, headers: corsHeaders }
+      );
     }
 
     const user = await prisma.user.findUnique({
@@ -23,13 +39,19 @@ export async function POST(req: Request) {
     });
 
     if (!user) {
-      return NextResponse.json({ success: false, error: 'User account not found' }, { status: 404 });
+      return NextResponse.json(
+        { success: false, error: 'User account not found' },
+        { status: 404, headers: corsHeaders }
+      );
     }
 
     if (user.creditsBalance < leadCount) {
       return NextResponse.json(
-        { success: false, error: `Insufficient credits. You have ${user.creditsBalance} credits, but tried to export ${leadCount} leads.` },
-        { status: 402 }
+        {
+          success: false,
+          error: `Insufficient credits. You have ${user.creditsBalance} credits, but tried to export ${leadCount} leads.`,
+        },
+        { status: 402, headers: corsHeaders }
       );
     }
 
@@ -51,12 +73,18 @@ export async function POST(req: Request) {
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      message: `Deducted ${leadCount} credits for direct download.`,
-      creditsRemaining: updatedUser.creditsBalance,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        message: `Deducted ${leadCount} credits for direct export.`,
+        creditsRemaining: updatedUser.creditsBalance,
+      },
+      { headers: corsHeaders }
+    );
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: error.message },
+      { status: 500, headers: corsHeaders }
+    );
   }
 }
