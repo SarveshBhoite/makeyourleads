@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  CLIENT
+}
+
+enum LeadSource {
+  GOOGLE_MAPS
+  LINKEDIN
+}
+
+enum TransactionType {
+  CREDIT_PURCHASE
+  SCRAPE_CONSUMPTION
+  ADMIN_ADJUSTMENT
+}
+
+model User {
+  id               String          @id @default(cuid())
+  email            String          @unique
+  password         String
+  name             String
+  role             Role            @default(CLIENT)
+  creditsBalance   Int             @default(50) // Free tier credits on signup
+  isActive         Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  leads            Lead[]
+  creditHistory    CreditLedger[]
+}
+
+model Lead {
+  id             String      @id @default(cuid())
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  source         LeadSource  @default(GOOGLE_MAPS)
+  searchQuery    String?     // Exact search string used
+
+  // Primary Extracted Data
+  name           String      // Business Name or Candidate Name
+  phoneNumber    String?
+  formattedPhone String?
+  email          String?
+  
+  // Specific Metadata
+  address        String?
+  websiteUrl     String?
+  googleRating   Float?
+  linkedinUrl    String?
+
+  // Status & Tracking
+  createdAt      DateTime    @default(now())
+
+  @@index([userId])
+  @@index([source])
+}
+
+model CreditLedger {
+  id             String          @id @default(cuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  amount         Int             // +500 for top-up, -15 for 15 leads scraped
+  type           TransactionType
+  description    String?         // e.g. "Scraped 25 leads from Google Maps: 'service center in pune'"
+  createdAt      DateTime        @default(now())
+
+  @@index([userId])
+}
