@@ -1,13 +1,23 @@
 // linkedin_scraper.js - Injected into LinkedIn search tabs
 (function () {
-  console.log('[MakeYourLeads] LinkedIn scraper ready.');
+  console.log('[MakeYourLeads] LinkedIn scraper initialized.');
 
   let isScraping = false;
   let shouldStop = false;
-  let currentLeadsMap = new Map();
   let currentSearchQuery = '';
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // Check if session was currently scraping across page reloads
+  chrome.storage.local.get(['isScrapingActive', 'targetLeadCount', 'scrapedLeads', 'currentSearchQuery'], (data) => {
+    if (data.isScrapingActive && (data.scrapedLeads?.length || 0) < (data.targetLeadCount || 30)) {
+      console.log('[MakeYourLeads] Resuming LinkedIn scrape on newly loaded page...');
+      // Brief delay to let LinkedIn render candidates
+      setTimeout(() => {
+        resumeLinkedInScrape(data.targetLeadCount || 30);
+      }, 1500);
+    }
+  });
 
   // Helper function: Fetch contact-info modal page directly from profile
   async function fetchProfileContactInfo(profileUrl) {
@@ -60,7 +70,7 @@
         }
       }
     } catch (e) {
-      console.log('[MakeYourLeads] Error fetching contact info overlay:', e.message);
+      console.log('[MakeYourLeads] Contact fetch note:', e.message);
     }
     return { phone, email, address };
   }
@@ -73,17 +83,19 @@
 
     if (request.action === 'STOP_SCRAPING') {
       shouldStop = true;
-      // Immediately package whatever leads were collected so far and send to popup!
-      const leadsArray = Array.from(currentLeadsMap.values());
       isScraping = false;
-      chrome.runtime.sendMessage({
-        action: 'SCRAPE_COMPLETE',
-        leads: leadsArray,
-        searchQuery: currentSearchQuery,
-        platform: 'LINKEDIN',
-        stoppedByUser: true,
+      chrome.storage.local.set({ isScrapingActive: false });
+      chrome.storage.local.get(['scrapedLeads', 'currentSearchQuery'], (data) => {
+        const leads = data.scrapedLeads || [];
+        chrome.runtime.sendMessage({
+          action: 'SCRAPE_COMPLETE',
+          leads: leads,
+          searchQuery: currentSearchQuery || data.currentSearchQuery || '',
+          platform: 'LINKEDIN',
+          stoppedByUser: true,
+        });
       });
-      sendResponse({ status: 'STOPPED', count: leadsArray.length });
+      sendResponse({ status: 'STOPPED' });
       return true;
     }
 
@@ -94,16 +106,19 @@
       }
 
       const targetCount = parseInt(request.targetCount, 10) || 30;
-      startLinkedInScraping(targetCount);
+      startLinkedInScraping(targetCount, true);
       sendResponse({ status: 'STARTED' });
       return true;
     }
   });
 
-  async function startLinkedInScraping(targetCount) {
+  async function resumeLinkedInScrape(targetCount) {
+    startLinkedInScraping(targetCount, false);
+  }
+
+  async function startLinkedInScraping(targetCount, isFreshStart = true) {
     isScraping = true;
     shouldStop = false;
-    currentLeadsMap.clear();
 
     // Detect search query
     let searchQuery = '';
@@ -116,6 +131,24 @@
     }
     currentSearchQuery = searchQuery;
 
+    // Load existing leads map
+    const leadsMap = new Map();
+    if (!isFreshStart) {
+      const stored = await chrome.storage.local.get(['scrapedLeads']);
+      if (Array.isArray(stored.scrapedLeads)) {
+        stored.scrapedLeads.forEach(l => {
+          if (l.linkedinUrl) leadsMap.set(l.linkedinUrl, l);
+        });
+      }
+    } else {
+      await chrome.storage.local.set({
+        scrapedLeads: [],
+        currentSearchQuery: searchQuery,
+        targetLeadCount: targetCount,
+        isScrapingActive: true
+      });
+    }
+
     // Detect current page from URL
     const urlObj = new URL(window.location.href);
     let currentPageNum = parseInt(urlObj.searchParams.get('page') || '1', 10);
@@ -123,12 +156,12 @@
 
     chrome.runtime.sendMessage({
       action: 'SCRAPE_PROGRESS',
-      count: 0,
+      count: leadsMap.size,
       target: targetCount,
       status: `Scanning LinkedIn candidates on page ${currentPageNum}...`,
     });
 
-    while (!shouldStop && currentLeadsMap.size < targetCount && currentPageNum <= maxPages) {
+    while (!shouldStop && leadsMap.size < targetCount && currentPageNum <= maxPages) {
       console.log(`[MakeYourLeads] Scanning page ${currentPageNum}...`);
 
       // Find all main search result containers
@@ -149,11 +182,11 @@
         candidateCards = Array.from(cardSet);
       }
 
-      console.log(`[MakeYourLeads] Found ${candidateCards.length} candidates on page ${currentPageNum}.`);
+      console.log(`[MakeYourLeads] Found ${candidateCards.length} candidate elements on page ${currentPageNum}.`);
 
       // Process candidates on this page
       for (const card of candidateCards) {
-        if (currentLeadsMap.size >= targetCount || shouldStop) break;
+        if (leadsMap.size >= targetCount || shouldStop) break;
 
         try {
           const allLinks = Array.from(card.querySelectorAll('a[href*="/in/"]'));
@@ -169,7 +202,7 @@
           const rawHref = primaryTitleLink.href || '';
           const cleanUrl = rawHref.split('?')[0].replace(/\/+$/, '');
           if (!cleanUrl.includes('/in/') || cleanUrl.endsWith('/in') || cleanUrl.includes('/overlay/')) continue;
-          if (currentLeadsMap.has(cleanUrl)) continue;
+          if (leadsMap.has(cleanUrl)) continue;
 
           // Extract Primary Name
           let fullName = '';
@@ -201,19 +234,18 @@
           // Fetch contact info modal overlay
           chrome.runtime.sendMessage({
             action: 'SCRAPE_PROGRESS',
-            count: currentLeadsMap.size,
+            count: leadsMap.size,
             target: targetCount,
-            status: `Reading contact details for ${fullName}...`,
+            status: `Checking contacts for ${fullName}...`,
           });
 
           const contactData = await fetchProfileContactInfo(cleanUrl);
           if (contactData.phone) phone = contactData.phone;
           if (contactData.email) email = contactData.email;
-          await sleep(600); // graceful delay
+          await sleep(500);
 
           // STRICT FILTER: If neither phone nor email is present, skip!
           if (!phone && !email) {
-            console.log(`[MakeYourLeads] Skipping ${fullName}: no phone or email available.`);
             continue;
           }
 
@@ -227,12 +259,15 @@
             searchQuery: searchQuery || 'LinkedIn Search',
           };
 
-          currentLeadsMap.set(cleanUrl, lead);
-          console.log('[MakeYourLeads] Saved lead with contact:', lead);
+          leadsMap.set(cleanUrl, lead);
+          const currentLeadsArray = Array.from(leadsMap.values());
+
+          // Save to persistent storage immediately
+          chrome.storage.local.set({ scrapedLeads: currentLeadsArray });
 
           chrome.runtime.sendMessage({
             action: 'SCRAPE_PROGRESS',
-            count: currentLeadsMap.size,
+            count: leadsMap.size,
             target: targetCount,
             status: `Collected: ${fullName} (${phone || email})`,
           });
@@ -241,7 +276,7 @@
         }
       }
 
-      if (currentLeadsMap.size >= targetCount || shouldStop) break;
+      if (leadsMap.size >= targetCount || shouldStop) break;
 
       // Scroll smoothly to bottom of page to bring pagination into view
       window.scrollTo(0, document.body.scrollHeight - 300);
@@ -261,9 +296,9 @@
         currentPageNum++;
         chrome.runtime.sendMessage({
           action: 'SCRAPE_PROGRESS',
-          count: currentLeadsMap.size,
+          count: leadsMap.size,
           target: targetCount,
-          status: `Clicking next to load page ${currentPageNum}... (${currentLeadsMap.size}/${targetCount} collected)`,
+          status: `Loading page ${currentPageNum}... (${leadsMap.size}/${targetCount} collected)`,
         });
 
         nextButton.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -282,25 +317,31 @@
 
         chrome.runtime.sendMessage({
           action: 'SCRAPE_PROGRESS',
-          count: currentLeadsMap.size,
+          count: leadsMap.size,
           target: targetCount,
           status: `Navigating to search page ${currentPageNum}...`,
         });
 
-        // Use location replace to advance to next page
+        // Persist session before navigating
+        await chrome.storage.local.set({
+          scrapedLeads: Array.from(leadsMap.values()),
+          isScrapingActive: true,
+          targetLeadCount: targetCount
+        });
+
         window.location.href = nextUrl.toString();
-        // Give time for browser navigation
         await sleep(5000);
-        break;
+        return; // Execution resumes in new page via storage check
       }
     }
 
-    const leadsArray = Array.from(currentLeadsMap.values());
+    const finalLeads = Array.from(leadsMap.values());
     isScraping = false;
+    await chrome.storage.local.set({ scrapedLeads: finalLeads, isScrapingActive: false });
 
     chrome.runtime.sendMessage({
       action: 'SCRAPE_COMPLETE',
-      leads: leadsArray,
+      leads: finalLeads,
       searchQuery,
       platform: 'LINKEDIN',
     });

@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Load saved config & user account
-  chrome.storage.local.get(['serverUrl', 'leadCount', 'userEmail'], async (data) => {
+  chrome.storage.local.get(['serverUrl', 'leadCount', 'userEmail', 'scrapedLeads', 'currentSearchQuery', 'isScrapingActive'], async (data) => {
     if (data.serverUrl) serverUrlInput.value = data.serverUrl;
     if (data.leadCount) leadCountInput.value = data.leadCount;
     if (data.userEmail) {
@@ -110,6 +110,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       unlinkedWarning.style.display = 'flex';
       accountInputBox.style.display = 'block';
       userEmailDisplay.innerText = 'Not Linked';
+    }
+
+    // Check if there are already preserved leads from recent scrape
+    if (Array.isArray(data.scrapedLeads) && data.scrapedLeads.length > 0) {
+      latestLeads = data.scrapedLeads;
+      latestQuery = data.currentSearchQuery || '';
+      resultsBox.style.display = 'block';
+      resultsCount.innerText = `📦 ${latestLeads.length} Leads Available from Recent Session!`;
     }
   });
 
