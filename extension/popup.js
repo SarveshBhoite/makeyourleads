@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     try {
-      const cleanServer = (serverUrl || 'http://localhost:3000').replace(/\/+$/, '');
+      const cleanServer = (serverUrl || 'https://makeyourleads-ten.vercel.app').replace(/\/+$/, '');
       const res = await fetch(`${cleanServer}/api/extension/check-account?email=${encodeURIComponent(cleanEmail)}`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' }
@@ -100,7 +100,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Load saved config & user account
   chrome.storage.local.get(['serverUrl', 'leadCount', 'userEmail', 'scrapedLeads', 'currentSearchQuery', 'isScrapingActive'], async (data) => {
-    if (data.serverUrl) serverUrlInput.value = data.serverUrl;
+    // Default server to live Vercel production url if not set or if still localhost
+    const defaultLiveUrl = 'https://makeyourleads-ten.vercel.app';
+    if (data.serverUrl && !data.serverUrl.includes('localhost:3000')) {
+      serverUrlInput.value = data.serverUrl;
+    } else {
+      serverUrlInput.value = defaultLiveUrl;
+      chrome.storage.local.set({ serverUrl: defaultLiveUrl });
+    }
     if (data.leadCount) leadCountInput.value = data.leadCount;
     if (data.userEmail) {
       currentUserEmail = data.userEmail;
