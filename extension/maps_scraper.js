@@ -1,20 +1,20 @@
 // maps_scraper.js - Injected into Google Maps tabs
 (function () {
-  console.log('[Outreach Extractor] Google Maps scraper ready.');
+  console.log('[MakeYourLeads] Google Maps scraper ready.');
 
   let isScraping = false;
   let shouldStop = false;
+  let currentLeadsMap = new Map();
+  let currentSearchQuery = '';
 
-  // Helper sleep
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   // Find scrollable feed container on Google Maps
   function getFeedElement() {
-    // Check multiple potential selectors used by Google Maps
     const candidates = [
       'div[role="feed"]',
       'div[aria-label*="Results for"]',
-      'div[aria-label*="results"]',
+      'div[aria-label*="results" i]',
       '.m6QErb.DxyBCb.kA9KIf.dS8AEf',
       '.m6QErb[aria-label]',
       'div.m6QErb'
@@ -27,7 +27,6 @@
       }
     }
 
-    // Fallback: search for parent container of any Nv2PK listing card
     const anyCard = document.querySelector('div.Nv2PK, a.hfpxzc, div[data-result-index]');
     if (anyCard) {
       let p = anyCard.parentElement;
@@ -40,12 +39,6 @@
     return document.querySelector('div[role="feed"]') || document.body;
   }
 
-  // Parse phone from string or details
-  function cleanPhone(raw) {
-    if (!raw) return '';
-    return raw.replace(/[^\d+]/g, '').trim();
-  }
-
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === 'PING') {
       sendResponse({ status: 'PONG', platform: 'GOOGLE_MAPS' });
@@ -54,7 +47,17 @@
 
     if (request.action === 'STOP_SCRAPING') {
       shouldStop = true;
-      sendResponse({ status: 'STOPPING' });
+      // Immediately package whatever we collected so far and return to user!
+      const leadsArray = Array.from(currentLeadsMap.values());
+      isScraping = false;
+      chrome.runtime.sendMessage({
+        action: 'SCRAPE_COMPLETE',
+        leads: leadsArray,
+        searchQuery: currentSearchQuery,
+        platform: 'GOOGLE_MAPS',
+        stoppedByUser: true,
+      });
+      sendResponse({ status: 'STOPPED', count: leadsArray.length });
       return true;
     }
 
@@ -74,8 +77,9 @@
   async function startScraping(targetCount) {
     isScraping = true;
     shouldStop = false;
+    currentLeadsMap.clear();
 
-    // Detect search query from URL or search box
+    // Detect search query
     let searchQuery = '';
     const searchInput = document.querySelector('#searchboxinput');
     if (searchInput && searchInput.value) {
@@ -84,6 +88,7 @@
       const match = window.location.href.match(/\/maps\/search\/([^/@?]+)/);
       if (match) searchQuery = decodeURIComponent(match[1].replace(/\+/g, ' '));
     }
+    currentSearchQuery = searchQuery;
 
     const feed = getFeedElement();
     if (!feed) {
@@ -95,36 +100,35 @@
       return;
     }
 
-    const collectedLeads = new Map();
     let scrollAttempts = 0;
-    const maxScrollAttempts = 300;
+    const maxScrollAttempts = 400;
+    let staleCount = 0;
+    let lastRenderedCount = 0;
 
     chrome.runtime.sendMessage({
       action: 'SCRAPE_PROGRESS',
       count: 0,
       target: targetCount,
-      status: 'Scrolling and collecting listings...',
+      status: 'Scrolling down Google Maps sidebar to load listings...',
     });
 
-    while (!shouldStop && collectedLeads.size < targetCount && scrollAttempts < maxScrollAttempts) {
+    while (!shouldStop && currentLeadsMap.size < targetCount && scrollAttempts < maxScrollAttempts) {
       scrollAttempts++;
 
-      // Scan all card elements in the feed or on document
+      // Scan all card elements in feed
       const cards = (feed ? feed.querySelectorAll('div.Nv2PK, div.THOPZb, a.hfpxzc') : []) || [];
       const fallbackCards = cards.length > 0 ? cards : document.querySelectorAll('div.Nv2PK, a.hfpxzc');
 
       for (const card of fallbackCards) {
-        if (collectedLeads.size >= targetCount || shouldStop) break;
+        if (currentLeadsMap.size >= targetCount || shouldStop) break;
 
         try {
           let name = '';
           let placeUrl = '';
           let rating = null;
-          let reviews = 0;
           let phone = '';
           let address = '';
           let website = '';
-          let category = '';
 
           // Name and URL
           const linkEl = card.tagName === 'A' ? card : card.querySelector('a.hfpxzc, a[href*="/maps/place/"]');
@@ -138,29 +142,19 @@
             if (heading) name = heading.innerText.trim();
           }
 
-          if (!name || collectedLeads.has(name)) continue;
+          if (!name || currentLeadsMap.has(name)) continue;
 
-          // Rating & Reviews
+          // Rating
           const ratingEl = card.querySelector('span.MW4etd, span.ceNzKf');
           if (ratingEl) rating = parseFloat(ratingEl.innerText.trim()) || null;
 
-          const reviewsEl = card.querySelector('span.UY7F9, span[aria-label*="reviews"]');
-          if (reviewsEl) {
-            const revText = reviewsEl.innerText.replace(/[^\d]/g, '');
-            if (revText) reviews = parseInt(revText, 10);
-          }
-
-          // Extract phone number from all text, attributes, or aria-labels
+          // Full Text Phone Scanner
           const cardAllText = card.innerText || '';
-
-          // 1. Regex check on full card text for Indian phone patterns
-          // Handles: 091300 27205, 020 12345678, +91 98765 43210, 09876543210, 9876543210, etc.
           const phoneRegex = /(?:(?:\+91[\s.-]?|91[\s.-]?|0)?[6-9]\d{4}[\s.-]?\d{5}|0\d{2,4}[\s.-]?\d{5,8}|\+?\d{10,12})/g;
           const phoneMatches = cardAllText.match(phoneRegex);
           if (phoneMatches) {
             for (const match of phoneMatches) {
               const digitsOnly = match.replace(/[^\d]/g, '');
-              // Ensure it's not a pin code (like 411033) or a rating/review count
               if (digitsOnly.length >= 10 && digitsOnly.length <= 13) {
                 phone = match.trim();
                 break;
@@ -168,7 +162,6 @@
             }
           }
 
-          // 2. Also inspect tel: links or action buttons if present
           if (!phone) {
             const telLink = card.querySelector('a[href^="tel:"], button[data-tooltip*="phone" i], button[aria-label*="phone" i]');
             if (telLink) {
@@ -178,29 +171,24 @@
             }
           }
 
-          // Address, Category from text rows
+          // Address extraction from text rows
           const textRows = card.querySelectorAll('.W4Efsb, .W4Efsb > span, div.UaQ4mc');
           textRows.forEach((row) => {
             const txt = row.innerText.trim();
             if (!txt) return;
-
             if (txt.includes('·')) {
               const parts = txt.split('·');
-              if (!category && parts[0]) category = parts[0].trim();
               if (parts[1]) address = parts[1].trim();
-            } else if (!category && txt.length < 35 && !/\d/.test(txt)) {
-              category = txt;
-            } else if (!address && /\b(road|lane|nagar|wadi|pune|street|opposite|near|bldg|chowk|floor)\b/i.test(txt)) {
+            } else if (!address && /\b(road|lane|nagar|wadi|pune|mumbai|street|opposite|near|bldg|chowk|floor|sector|midc|area)\b/i.test(txt)) {
               address = txt;
             }
           });
 
-          // Website icon button if present
+          // Website
           const websiteBtn = card.querySelector('a[data-value="Website"], a[aria-label*="website" i]');
           if (websiteBtn) website = websiteBtn.href || '';
 
-          // STRICT FILTER: If no phone number is found on this business, discard it!
-          // We only save leads that have a valid contact number.
+          // STRICT FILTER: Require verified phone number!
           if (!phone) {
             continue;
           }
@@ -214,41 +202,57 @@
             searchQuery: searchQuery || 'Google Maps Search',
           };
 
-          collectedLeads.set(name, lead);
+          currentLeadsMap.set(name, lead);
 
           chrome.runtime.sendMessage({
             action: 'SCRAPE_PROGRESS',
-            count: collectedLeads.size,
+            count: currentLeadsMap.size,
             target: targetCount,
             status: `Collected: ${name} (${phone})`,
           });
         } catch (cardErr) {
-          console.error('[Outreach] Error parsing card:', cardErr);
+          console.error('[MakeYourLeads] Error parsing card:', cardErr);
         }
       }
 
-      // Scroll the container down
-      if (feed && feed !== document.body) {
-        feed.scrollTop += 800;
-        feed.scrollBy(0, 1000);
-      }
-      // Also scroll the last visible card into view to force Google Maps to render next batch
+      // Check if stalled or end of list
       const allRendered = document.querySelectorAll('div.Nv2PK');
+      if (allRendered.length === lastRenderedCount) {
+        staleCount++;
+      } else {
+        staleCount = 0;
+        lastRenderedCount = allRendered.length;
+      }
+
+      // Continuous dynamic multi-step scroll:
+      // 1. Scroll container down
+      if (feed && feed !== document.body) {
+        feed.scrollTop = feed.scrollHeight;
+        feed.scrollBy(0, 1200);
+      }
+
+      // 2. Scroll the bottom-most card into viewport to force Google Maps lazy-loading
       if (allRendered.length > 0) {
         allRendered[allRendered.length - 1].scrollIntoView({ behavior: 'smooth', block: 'end' });
       }
 
-      await sleep(2000);
-
-      // Check if end of list reached
+      // Check for Google Maps end-of-feed indicator
       const endOfList = document.querySelector('.HlvSq, .pbTTYe');
       if (endOfList && endOfList.innerText.includes("reached the end")) {
-        console.log('[Outreach] End of Google Maps results reached.');
+        console.log('[MakeYourLeads] End of Google Maps results reached.');
         break;
       }
+
+      // If no new cards render after 6 scroll attempts, conclude feed is exhausted
+      if (staleCount >= 6) {
+        console.log('[MakeYourLeads] Feed exhausted (no more listings available).');
+        break;
+      }
+
+      await sleep(1800);
     }
 
-    const leadsArray = Array.from(collectedLeads.values());
+    const leadsArray = Array.from(currentLeadsMap.values());
     isScraping = false;
 
     chrome.runtime.sendMessage({

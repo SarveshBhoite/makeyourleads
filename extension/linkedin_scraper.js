@@ -1,9 +1,11 @@
 // linkedin_scraper.js - Injected into LinkedIn search tabs
 (function () {
-  console.log('[Outreach Extractor] LinkedIn scraper ready.');
+  console.log('[MakeYourLeads] LinkedIn scraper ready.');
 
   let isScraping = false;
   let shouldStop = false;
+  let currentLeadsMap = new Map();
+  let currentSearchQuery = '';
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -22,14 +24,13 @@
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9',
           'X-Requested-With': 'XMLHttpRequest'
         },
-        credentials: 'include' // uses user's active LinkedIn session
+        credentials: 'include'
       });
 
       if (response.ok) {
         const htmlText = await response.text();
 
-        // 1. Phone matching:
-        // Handles: 9420467377, +91 94204 67377, 09420467377, or any 10-13 digit mobile
+        // 1. Phone matching
         const phoneSectionMatch = htmlText.match(/section class="ci-phone"[\s\S]*?<\/section>/i) ||
                                   htmlText.match(/class="[^"]*phone[^"]*"[\s\S]*?<\/li>/i) ||
                                   htmlText.match(/(?:Phone|Mobile)[\s\S]{1,150}?<\/section>/i);
@@ -43,7 +44,7 @@
           phone = raw.replace(/[^\d+]/g, '').trim();
         }
 
-        // 2. Email matching:
+        // 2. Email matching
         const emailMatch = htmlText.match(/mailto:([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i) ||
                            htmlText.match(/class="ci-email"[\s\S]*?([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i) ||
                            htmlText.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
@@ -51,7 +52,7 @@
           email = emailMatch[1] || emailMatch[0];
         }
 
-        // 3. Address matching:
+        // 3. Address matching
         const addressMatch = htmlText.match(/section class="ci-address"[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i) ||
                              htmlText.match(/class="ci-address"[\s\S]*?href=[^>]*>([^<]+)/i);
         if (addressMatch) {
@@ -59,7 +60,7 @@
         }
       }
     } catch (e) {
-      console.log('[Outreach] Error fetching contact info overlay:', e.message);
+      console.log('[MakeYourLeads] Error fetching contact info overlay:', e.message);
     }
     return { phone, email, address };
   }
@@ -72,7 +73,17 @@
 
     if (request.action === 'STOP_SCRAPING') {
       shouldStop = true;
-      sendResponse({ status: 'STOPPING' });
+      // Immediately package whatever leads were collected so far and send to popup!
+      const leadsArray = Array.from(currentLeadsMap.values());
+      isScraping = false;
+      chrome.runtime.sendMessage({
+        action: 'SCRAPE_COMPLETE',
+        leads: leadsArray,
+        searchQuery: currentSearchQuery,
+        platform: 'LINKEDIN',
+        stoppedByUser: true,
+      });
+      sendResponse({ status: 'STOPPED', count: leadsArray.length });
       return true;
     }
 
@@ -92,8 +103,9 @@
   async function startLinkedInScraping(targetCount) {
     isScraping = true;
     shouldStop = false;
+    currentLeadsMap.clear();
 
-    // Detect search query from LinkedIn search bar
+    // Detect search query
     let searchQuery = '';
     const searchInput = document.querySelector('input.search-global-typeahead__input');
     if (searchInput && searchInput.value) {
@@ -102,26 +114,28 @@
       const match = window.location.href.match(/[?&]keywords=([^&]+)/);
       if (match) searchQuery = decodeURIComponent(match[1].replace(/\+/g, ' '));
     }
+    currentSearchQuery = searchQuery;
 
-    const collectedLeads = new Map();
-    let pageNum = 1;
+    // Detect current page from URL
+    const urlObj = new URL(window.location.href);
+    let currentPageNum = parseInt(urlObj.searchParams.get('page') || '1', 10);
+    const maxPages = 100;
 
     chrome.runtime.sendMessage({
       action: 'SCRAPE_PROGRESS',
       count: 0,
       target: targetCount,
-      status: 'Scanning LinkedIn profiles on page...',
+      status: `Scanning LinkedIn candidates on page ${currentPageNum}...`,
     });
 
-    while (!shouldStop && collectedLeads.size < targetCount) {
-      console.log('[Outreach] Starting search card scan...');
+    while (!shouldStop && currentLeadsMap.size < targetCount && currentPageNum <= maxPages) {
+      console.log(`[MakeYourLeads] Scanning page ${currentPageNum}...`);
 
-      // Find all main search result containers (each candidate is in an entity result card)
+      // Find all main search result containers
       let candidateCards = Array.from(document.querySelectorAll(
         'li.reusable-search__result-container, div[data-view-name*="result"], div[data-chameleon-result-urn], div.scaffold-layout__list-item'
       ));
 
-      // Fallback: if class names are obfuscated, find the parent li/div of primary profile links
       if (candidateCards.length === 0) {
         const primaryLinks = Array.from(document.querySelectorAll('a[href*="/in/"]')).filter(
           a => !a.closest('.entity-result__social-action, .search-snippets, div.t-12, div.t-black--light') &&
@@ -135,22 +149,15 @@
         candidateCards = Array.from(cardSet);
       }
 
-      console.log(`[Outreach] Identified ${candidateCards.length} candidate result cards.`);
+      console.log(`[MakeYourLeads] Found ${candidateCards.length} candidates on page ${currentPageNum}.`);
 
-      if (candidateCards.length === 0) {
-        window.scrollBy(0, 600);
-        await sleep(1500);
-      }
-
+      // Process candidates on this page
       for (const card of candidateCards) {
-        if (collectedLeads.size >= targetCount || shouldStop) break;
+        if (currentLeadsMap.size >= targetCount || shouldStop) break;
 
         try {
-          // IMPORTANT: Find the PRIMARY candidate link in the title header
-          // Ignore mutual connection links (like Navin Kumar, Taufik Ansari, AkashRao Vichare)
           const allLinks = Array.from(card.querySelectorAll('a[href*="/in/"]'));
           const primaryTitleLink = allLinks.find(a => {
-            // Must NOT be inside a mutual connections footer, snippet, or social subtext
             const isMutual = a.closest(
               '.entity-result__simple-insight, .entity-result__badge, .reusable-search__insight, div[data-view-name*="insight"], .search-result__snippets, .t-12'
             ) || a.innerText.includes('mutual') || a.parentElement?.innerText?.includes('mutual connection');
@@ -162,9 +169,9 @@
           const rawHref = primaryTitleLink.href || '';
           const cleanUrl = rawHref.split('?')[0].replace(/\/+$/, '');
           if (!cleanUrl.includes('/in/') || cleanUrl.endsWith('/in') || cleanUrl.includes('/overlay/')) continue;
-          if (collectedLeads.has(cleanUrl)) continue;
+          if (currentLeadsMap.has(cleanUrl)) continue;
 
-          // Extract PRIMARY candidate's Name (from the title heading, not mutual connection snippets)
+          // Extract Primary Name
           let fullName = '';
           const nameContainer = primaryTitleLink.querySelector('span[aria-hidden="true"], span.actor-name') ||
                                 card.querySelector('.entity-result__title-text a span[aria-hidden="true"], .entity-result__title a');
@@ -175,37 +182,10 @@
             fullName = primaryTitleLink.innerText.trim();
           }
 
-          // Clean up name (remove '· 2nd', trailing degree signs, and newline garbage)
-          fullName = fullName.split('\n')[0].replace(/·.*$/, '').replace(/â¢.*$/, '').trim();
+          fullName = fullName.split('\n')[0].replace(/·.*$/, '').replace(/â€¢.*$/, '').trim();
 
           if (!fullName || fullName.toLowerCase().includes('linkedin member') || fullName.toLowerCase().includes('mutual connection')) {
             continue;
-          }
-
-          // Role / Headline
-          let designation = '';
-          const headlineEl = card.querySelector(
-            'div.t-14.t-black--light, div.t-14.t-normal, .entity-result__primary-subtitle, div.entity-result__summary'
-          );
-          if (headlineEl) designation = headlineEl.innerText.trim();
-
-          // Location / City
-          let city = '';
-          const locationEl = card.querySelector(
-            'div.t-12.t-black--light, div.t-12.t-normal, .entity-result__secondary-subtitle'
-          );
-          if (locationEl) city = locationEl.innerText.trim();
-
-          // Company Name extraction
-          let companyName = '';
-          if (designation.includes(' at ')) {
-            const parts = designation.split(' at ');
-            designation = parts[0].trim();
-            companyName = parts[1].trim();
-          } else if (designation.includes(' @ ')) {
-            const parts = designation.split(' @ ');
-            designation = parts[0].trim();
-            companyName = parts[1].trim();
           }
 
           // Contact details: Phone and Email from card snippet if visible
@@ -218,11 +198,10 @@
           const emailMatch = cardText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
           if (emailMatch) email = emailMatch[0];
 
-          // Fetch contact info modal overlay for phone/email/address
-          let address = '';
+          // Fetch contact info modal overlay
           chrome.runtime.sendMessage({
             action: 'SCRAPE_PROGRESS',
-            count: collectedLeads.size,
+            count: currentLeadsMap.size,
             target: targetCount,
             status: `Reading contact details for ${fullName}...`,
           });
@@ -230,13 +209,11 @@
           const contactData = await fetchProfileContactInfo(cleanUrl);
           if (contactData.phone) phone = contactData.phone;
           if (contactData.email) email = contactData.email;
-          if (contactData.address) address = contactData.address;
-          await sleep(600); // polite rate limit
+          await sleep(600); // graceful delay
 
-          // STRICT FILTER: If neither phone nor email is present, discard the candidate!
-          // We only save leads that have an actionable contact number or email.
+          // STRICT FILTER: If neither phone nor email is present, skip!
           if (!phone && !email) {
-            console.log(`[Outreach] Skipping ${fullName}: no phone or email available.`);
+            console.log(`[MakeYourLeads] Skipping ${fullName}: no phone or email available.`);
             continue;
           }
 
@@ -250,83 +227,75 @@
             searchQuery: searchQuery || 'LinkedIn Search',
           };
 
-          collectedLeads.set(cleanUrl, lead);
-          console.log('[Outreach] Successfully saved candidate with contact:', lead);
+          currentLeadsMap.set(cleanUrl, lead);
+          console.log('[MakeYourLeads] Saved lead with contact:', lead);
 
           chrome.runtime.sendMessage({
             action: 'SCRAPE_PROGRESS',
-            count: collectedLeads.size,
+            count: currentLeadsMap.size,
             target: targetCount,
             status: `Collected: ${fullName} (${phone || email})`,
           });
         } catch (cardErr) {
-          console.error('[Outreach] Error parsing candidate:', cardErr);
+          console.error('[MakeYourLeads] Error parsing candidate:', cardErr);
         }
       }
 
-      // Scroll down smoothly to render all results and bring pagination bar into view
+      if (currentLeadsMap.size >= targetCount || shouldStop) break;
+
+      // Scroll smoothly to bottom of page to bring pagination into view
       window.scrollTo(0, document.body.scrollHeight - 300);
       await sleep(1500);
 
-      // If we haven't reached target, navigate to Next Page
-      if (collectedLeads.size < targetCount && !shouldStop) {
-        // Look for multiple modern LinkedIn "Next" button patterns
-        const nextButton = (
-          document.querySelector('button[aria-label="Next"]') ||
-          document.querySelector('button.artdeco-pagination__button--next') ||
-          Array.from(document.querySelectorAll('button span, li.artdeco-pagination__indicator--number button')).find(
-            el => el.innerText.trim().toLowerCase() === 'next'
-          )?.closest('button') ||
-          // Fallback to the specific numbered page button: pageNum + 1
-          document.querySelector(`button[aria-label="Page ${pageNum + 1}"]`)
-        );
+      // Advance to Next Page
+      const nextButton = (
+        document.querySelector('button[aria-label="Next"]') ||
+        document.querySelector('button.artdeco-pagination__button--next') ||
+        Array.from(document.querySelectorAll('button span')).find(
+          el => el.innerText.trim().toLowerCase() === 'next'
+        )?.closest('button') ||
+        document.querySelector(`button[aria-label="Page ${currentPageNum + 1}"]`)
+      );
 
-        if (nextButton && !nextButton.disabled && !nextButton.classList.contains('artdeco-button--disabled')) {
-          pageNum++;
-          chrome.runtime.sendMessage({
-            action: 'SCRAPE_PROGRESS',
-            count: collectedLeads.size,
-            target: targetCount,
-            status: `Navigating to search page ${pageNum}... (${collectedLeads.size}/${targetCount} collected)`,
-          });
+      if (nextButton && !nextButton.disabled && !nextButton.classList.contains('artdeco-button--disabled')) {
+        currentPageNum++;
+        chrome.runtime.sendMessage({
+          action: 'SCRAPE_PROGRESS',
+          count: currentLeadsMap.size,
+          target: targetCount,
+          status: `Clicking next to load page ${currentPageNum}... (${currentLeadsMap.size}/${targetCount} collected)`,
+        });
 
-          // Scroll into view and click
-          nextButton.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          await sleep(500);
-          nextButton.click();
+        nextButton.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        await sleep(500);
+        nextButton.click();
 
-          // Wait for LinkedIn to load and render the next batch of candidates
-          await sleep(4000);
-          window.scrollTo(0, 0); // scroll to top of new page
-          await sleep(1000);
-        } else {
-          // If no next button is found via DOM click, navigate via URL pagination parameter
-          try {
-            const currentUrl = new URL(window.location.href);
-            const currentPageParam = parseInt(currentUrl.searchParams.get('page') || '1', 10);
-            const nextPageNum = currentPageParam + 1;
+        // Wait for page transition and render
+        await sleep(3500);
+        window.scrollTo(0, 0);
+        await sleep(1000);
+      } else {
+        // If DOM click failed or button not found, advance via URL parameter
+        const nextUrl = new URL(window.location.href);
+        currentPageNum++;
+        nextUrl.searchParams.set('page', String(currentPageNum));
 
-            if (nextPageNum <= 100) { // LinkedIn supports up to 100 pages
-              currentUrl.searchParams.set('page', String(nextPageNum));
-              chrome.runtime.sendMessage({
-                action: 'SCRAPE_PROGRESS',
-                count: collectedLeads.size,
-                target: targetCount,
-                status: `Loading page ${nextPageNum} via search URL...`,
-              });
-              window.location.href = currentUrl.toString();
-              return; // page will reload and resume
-            }
-          } catch (navErr) {
-            console.log('[Outreach] Pagination navigation finished:', navErr);
-          }
-          console.log('[Outreach] End of LinkedIn search pages reached.');
-          break;
-        }
+        chrome.runtime.sendMessage({
+          action: 'SCRAPE_PROGRESS',
+          count: currentLeadsMap.size,
+          target: targetCount,
+          status: `Navigating to search page ${currentPageNum}...`,
+        });
+
+        // Use location replace to advance to next page
+        window.location.href = nextUrl.toString();
+        // Give time for browser navigation
+        await sleep(5000);
+        break;
       }
     }
 
-    const leadsArray = Array.from(collectedLeads.values());
+    const leadsArray = Array.from(currentLeadsMap.values());
     isScraping = false;
 
     chrome.runtime.sendMessage({

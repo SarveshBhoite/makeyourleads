@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Outreach Lead Extractor</title>
+  <title>MakeYourLeads Extractor</title>
   <style>
     * {
       box-sizing: border-box;
@@ -14,37 +14,71 @@
     body {
       width: 360px;
       padding: 16px;
-      background-color: #0f172a;
+      background-color: #0b0f17;
       color: #f8fafc;
     }
     .header {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #334155;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #1e293b;
     }
-    .logo-badge {
-      width: 32px;
-      height: 32px;
-      background: linear-gradient(135deg, #0284c7, #38bdf8);
-      border-radius: 8px;
+    .header img {
+      height: 28px;
+      width: auto;
+      object-fit: contain;
+    }
+    .account-card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .account-row {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 16px;
-      color: #fff;
-    }
-    .title-box h1 {
-      font-size: 14px;
-      font-weight: 700;
-      color: #fff;
-    }
-    .title-box p {
+      justify-content: space-between;
       font-size: 11px;
+    }
+    .account-email {
+      color: #38bdf8;
+      font-weight: 700;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .account-credits {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: #34d399;
+      font-weight: 700;
+    }
+    .btn-link {
+      background: transparent;
+      border: none;
       color: #94a3b8;
+      cursor: pointer;
+      font-size: 10px;
+      text-decoration: underline;
+    }
+    .btn-link:hover {
+      color: #fff;
+    }
+    .link-prompt-box {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      color: #f87171;
+      margin-bottom: 12px;
     }
     .platform-status {
       display: flex;
@@ -78,14 +112,14 @@
       display: block;
       font-size: 11px;
       font-weight: 600;
-      color: #cbd5e1;
+      color: #94a3b8;
       margin-bottom: 4px;
     }
     input[type="number"], input[type="text"] {
       width: 100%;
       padding: 8px 10px;
-      background: #1e293b;
-      border: 1px solid #334155;
+      background: #111827;
+      border: 1px solid #1f2937;
       border-radius: 8px;
       color: #fff;
       font-size: 12px;
@@ -98,7 +132,7 @@
     .btn {
       width: 100%;
       padding: 10px;
-      border-radius: 8px;
+      border-radius: 10px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
@@ -119,32 +153,32 @@
     .btn-stop {
       background: #dc2626;
       color: #fff;
-      margin-top: 8px;
     }
     .btn-sync {
-      background: #10b981;
+      background: linear-gradient(135deg, #059669, #10b981);
       color: #fff;
       margin-top: 8px;
     }
-    .btn-sync:hover {
-      background: #059669;
+    .btn-download {
+      background: #1f2937;
+      color: #e2e8f0;
+      border: 1px solid #374151;
+      margin-top: 8px;
     }
-    .btn-csv {
-      background: #475569;
-      color: #fff;
-      margin-top: 6px;
+    .btn-download:hover {
+      background: #374151;
     }
     .progress-box {
       margin-top: 12px;
       padding: 10px;
-      background: #1e293b;
+      background: #111827;
       border-radius: 8px;
-      border: 1px solid #334155;
+      border: 1px solid #1f2937;
       font-size: 11px;
     }
     .progress-text {
       color: #e2e8f0;
-      font-weight: 600;
+      font-weight: 700;
       margin-bottom: 4px;
     }
     .progress-status {
@@ -154,74 +188,57 @@
     }
     .results-box {
       margin-top: 12px;
-      padding: 10px;
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      border-radius: 8px;
+      padding: 12px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
       display: none;
     }
-    .results-count {
+    .results-title {
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 800;
       color: #34d399;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
     }
-    .account-badge {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #1e293b;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      font-size: 11px;
-      margin-bottom: 12px;
-    }
-    .account-badge span.email {
-      color: #38bdf8;
-      font-weight: 700;
-      max-width: 190px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .account-badge button {
-      background: transparent;
-      border: none;
-      color: #94a3b8;
-      cursor: pointer;
+    .results-subtitle {
       font-size: 10px;
-      text-decoration: underline;
-    }
-    .account-badge button:hover {
-      color: #f87171;
+      color: #94a3b8;
+      margin-bottom: 10px;
     }
   </style>
 </head>
 <body>
   <div class="header">
-    <div class="logo-badge">⚡</div>
-    <div class="title-box">
-      <h1>Outreach Lead Extractor</h1>
-      <p>Google Maps & LinkedIn Scraper</p>
-    </div>
+    <img src="icon48.png" alt="MakeYourLeads" style="width: 24px; height: 24px; border-radius: 6px;">
+    <span style="font-weight: 800; font-size: 14px; color: #fff;">MakeYourLeads Extractor</span>
+  </div>
+
+  <!-- Mandatory Account Linking Prompt -->
+  <div id="unlinkedWarning" class="link-prompt-box" style="display: none;">
+    ⚠️ Please link your MakeYourLeads account email below to verify credits before scraping!
   </div>
 
   <!-- Connected User Account Badge -->
-  <div id="accountBox" class="account-badge">
-    <div>
-      <span style="color:#94a3b8;">Sync Account:</span>
-      <span id="userEmailDisplay" class="email">Not Set (Click to link)</span>
+  <div class="account-card">
+    <div class="account-row">
+      <div>
+        <span style="color:#94a3b8;">Account:</span>
+        <span id="userEmailDisplay" class="account-email">Not Linked</span>
+      </div>
+      <button id="changeAccountBtn" class="btn-link">Link Account</button>
     </div>
-    <button id="changeAccountBtn">Set Account</button>
+    <div id="creditsRow" class="account-credits" style="display: none;">
+      <span>💎 Credits Available:</span>
+      <span id="creditsValue">0</span>
+    </div>
   </div>
 
-  <!-- Account Switch Modal / Input -->
+  <!-- Account Link Input Form -->
   <div id="accountInputBox" class="field-group" style="display: none;">
-    <label for="userEmailInput">Your Outreach Login Email</label>
+    <label for="userEmailInput">Enter Your MakeYourLeads Account Email</label>
     <div style="display: flex; gap: 6px;">
-      <input type="text" id="userEmailInput" placeholder="your-email@example.com" style="flex: 1;">
-      <button id="saveAccountBtn" class="btn btn-primary" style="width: auto; padding: 6px 12px; font-size: 11px;">Save</button>
+      <input type="text" id="userEmailInput" placeholder="name@company.com" style="flex: 1;">
+      <button id="saveAccountBtn" class="btn btn-primary" style="width: auto; padding: 6px 14px; font-size: 11px;">Verify</button>
     </div>
   </div>
 
@@ -235,7 +252,7 @@
   </div>
 
   <div class="field-group">
-    <label for="serverUrl">Outreach Server URL</label>
+    <label for="serverUrl">MakeYourLeads Web URL</label>
     <input type="text" id="serverUrl" value="http://localhost:3000">
   </div>
 
@@ -244,7 +261,7 @@
   </button>
 
   <button id="stopBtn" class="btn btn-stop" style="display: none;">
-    🛑 Stop Scraping
+    🛑 Stop Scraping & Save Progress
   </button>
 
   <div id="progressBox" class="progress-box" style="display: none;">
@@ -252,13 +269,17 @@
     <div id="progressStatus" class="progress-status">Initializing...</div>
   </div>
 
+  <!-- Results Decision Box -->
   <div id="resultsBox" class="results-box">
-    <div id="resultsCount" class="results-count">50 Leads Ready!</div>
-    <button id="syncBtn" class="btn btn-sync">
-      ☁️ Push to Outreach Dashboard
+    <div id="resultsCount" class="results-title">🎉 50 Leads Collected!</div>
+    <div class="results-subtitle">Choose how you want to export your leads:</div>
+
+    <button id="syncAndDownloadBtn" class="btn btn-sync">
+      ☁️ Save to Dashboard & Download CSV
     </button>
-    <button id="downloadCsvBtn" class="btn btn-csv">
-      📥 Download Direct CSV
+    
+    <button id="directDownloadBtn" class="btn btn-download">
+      📥 Download Direct CSV (Consumes Credits)
     </button>
   </div>
 
