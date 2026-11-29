@@ -25,12 +25,30 @@ document.addEventListener('DOMContentLoaded', async () => {
   const syncAndDownloadBtn = document.getElementById('syncAndDownloadBtn');
   const directDownloadBtn = document.getElementById('directDownloadBtn');
 
+  // Custom In-App Modal Elements
+  const customModal = document.getElementById('customModal');
+  const modalIcon = document.getElementById('modalIcon');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalBody = document.getElementById('modalBody');
+  const modalCloseBtn = document.getElementById('modalCloseBtn');
+
   let currentPlatform = null;
   let activeTabId = null;
   let latestLeads = [];
   let latestQuery = '';
   let currentUserEmail = '';
   let userCredits = 0;
+
+  function showModal(title, message, icon = '🎉') {
+    modalIcon.innerText = icon;
+    modalTitle.innerText = title;
+    modalBody.innerText = message;
+    customModal.style.display = 'flex';
+  }
+
+  modalCloseBtn.addEventListener('click', () => {
+    customModal.style.display = 'none';
+  });
 
   // Toggle server settings accordion
   if (settingsToggle && settingsPanel) {
@@ -85,7 +103,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return false;
       }
     } catch (e) {
-      // Fallback: If local/deployed server is offline or restarting
       console.warn('Could not verify account online:', e);
       currentUserEmail = cleanEmail;
       userEmailDisplay.innerText = cleanEmail;
@@ -98,70 +115,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // Load saved config & user account
-  chrome.storage.local.get(['serverUrl', 'leadCount', 'userEmail', 'scrapedLeads', 'currentSearchQuery', 'isScrapingActive'], async (data) => {
-    // Default server to live Vercel production url if not set or if still localhost
-    const defaultLiveUrl = 'https://makeyourleads-ten.vercel.app';
-    if (data.serverUrl && !data.serverUrl.includes('localhost:3000')) {
-      serverUrlInput.value = data.serverUrl;
-    } else {
-      serverUrlInput.value = defaultLiveUrl;
-      chrome.storage.local.set({ serverUrl: defaultLiveUrl });
-    }
-    if (data.leadCount) leadCountInput.value = data.leadCount;
-    if (data.userEmail) {
-      currentUserEmail = data.userEmail;
-      userEmailInput.value = currentUserEmail;
-      await refreshAccountCredits(currentUserEmail, serverUrlInput.value);
-    } else {
-      unlinkedWarning.style.display = 'flex';
-      accountInputBox.style.display = 'block';
-      userEmailDisplay.innerText = 'Not Linked';
-    }
-
-    // Check if there are already preserved leads from recent scrape
-    if (Array.isArray(data.scrapedLeads) && data.scrapedLeads.length > 0) {
-      latestLeads = data.scrapedLeads;
-      latestQuery = data.currentSearchQuery || '';
-      resultsBox.style.display = 'block';
-      resultsCount.innerText = `📦 ${latestLeads.length} Leads Available from Recent Session!`;
-    }
-  });
-
-  // Account switch handlers
-  changeAccountBtn.addEventListener('click', () => {
-    accountInputBox.style.display = accountInputBox.style.display === 'none' ? 'block' : 'none';
-    if (accountInputBox.style.display === 'block') userEmailInput.focus();
-  });
-
-  saveAccountBtn.addEventListener('click', async () => {
-    const val = userEmailInput.value.trim();
-    if (!val || !val.includes('@')) {
-      alert('Please enter a valid email address.');
-      return;
-    }
-    saveAccountBtn.innerText = 'Checking...';
-    saveAccountBtn.disabled = true;
-
-    const ok = await refreshAccountCredits(val, serverUrlInput.value);
-    saveAccountBtn.innerText = 'Link & Verify';
-    saveAccountBtn.disabled = false;
-
-    if (ok) {
-      accountInputBox.style.display = 'none';
-    }
-  });
-
-  serverUrlInput.addEventListener('change', () => {
-    chrome.storage.local.set({ serverUrl: serverUrlInput.value.trim() });
-    if (currentUserEmail) refreshAccountCredits(currentUserEmail, serverUrlInput.value);
-  });
-
-  leadCountInput.addEventListener('change', () => {
-    chrome.storage.local.set({ leadCount: leadCountInput.value });
-  });
-
-  // Query active tab to detect Google Maps vs LinkedIn
+  // Detect current active tab platform
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab && tab.id) {
     activeTabId = tab.id;
@@ -188,6 +142,86 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  // Load saved config & user account
+  chrome.storage.local.get([
+    'serverUrl',
+    'leadCount',
+    'userEmail',
+    'mapsScrapedLeads',
+    'mapsSearchQuery',
+    'linkedInScrapedLeads',
+    'linkedInSearchQuery'
+  ], async (data) => {
+    const defaultLiveUrl = 'https://makeyourleads-ten.vercel.app';
+    if (data.serverUrl && !data.serverUrl.includes('localhost:3000')) {
+      serverUrlInput.value = data.serverUrl;
+    } else {
+      serverUrlInput.value = defaultLiveUrl;
+      chrome.storage.local.set({ serverUrl: defaultLiveUrl });
+    }
+    if (data.leadCount) leadCountInput.value = data.leadCount;
+    if (data.userEmail) {
+      currentUserEmail = data.userEmail;
+      userEmailInput.value = currentUserEmail;
+      await refreshAccountCredits(currentUserEmail, serverUrlInput.value);
+    } else {
+      unlinkedWarning.style.display = 'flex';
+      accountInputBox.style.display = 'block';
+      userEmailDisplay.innerText = 'Not Linked';
+    }
+
+    // Isolate sessions: Only show recent session for the current active platform!
+    if (currentPlatform === 'GOOGLE_MAPS') {
+      if (Array.isArray(data.mapsScrapedLeads) && data.mapsScrapedLeads.length > 0) {
+        latestLeads = data.mapsScrapedLeads;
+        latestQuery = data.mapsSearchQuery || '';
+        resultsBox.style.display = 'block';
+        resultsCount.innerText = `📍 ${latestLeads.length} Google Maps Leads Ready to Export`;
+      }
+    } else if (currentPlatform === 'LINKEDIN') {
+      if (Array.isArray(data.linkedInScrapedLeads) && data.linkedInScrapedLeads.length > 0) {
+        latestLeads = data.linkedInScrapedLeads;
+        latestQuery = data.linkedInSearchQuery || '';
+        resultsBox.style.display = 'block';
+        resultsCount.innerText = `💼 ${latestLeads.length} LinkedIn Leads Ready to Export`;
+      }
+    }
+  });
+
+  // Account switch handlers
+  changeAccountBtn.addEventListener('click', () => {
+    accountInputBox.style.display = accountInputBox.style.display === 'none' ? 'block' : 'none';
+    if (accountInputBox.style.display === 'block') userEmailInput.focus();
+  });
+
+  saveAccountBtn.addEventListener('click', async () => {
+    const val = userEmailInput.value.trim();
+    if (!val || !val.includes('@')) {
+      showModal('Invalid Email', 'Please enter a valid email address.', '⚠️');
+      return;
+    }
+    saveAccountBtn.innerText = 'Checking...';
+    saveAccountBtn.disabled = true;
+
+    const ok = await refreshAccountCredits(val, serverUrlInput.value);
+    saveAccountBtn.innerText = 'Link & Verify';
+    saveAccountBtn.disabled = false;
+
+    if (ok) {
+      accountInputBox.style.display = 'none';
+      showModal('Account Linked', `Successfully linked to ${val}! Your available credits are synced.`, '⚡');
+    }
+  });
+
+  serverUrlInput.addEventListener('change', () => {
+    chrome.storage.local.set({ serverUrl: serverUrlInput.value.trim() });
+    if (currentUserEmail) refreshAccountCredits(currentUserEmail, serverUrlInput.value);
+  });
+
+  leadCountInput.addEventListener('change', () => {
+    chrome.storage.local.set({ leadCount: leadCountInput.value });
+  });
+
   // Listen for progress and complete messages from content scripts
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.action === 'SCRAPE_PROGRESS') {
@@ -195,7 +229,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       progressText.innerText = `Scraped: ${msg.count} / ${msg.target}`;
       if (msg.status) progressStatus.innerText = msg.status;
     } else if (msg.action === 'SCRAPE_ERROR') {
-      alert(`Scraper Note: ${msg.error}`);
+      showModal('Scraper Notice', msg.error, 'ℹ️');
       stopBtn.style.display = 'none';
       startBtn.style.display = 'flex';
       progressBox.style.display = 'none';
@@ -219,7 +253,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   startBtn.addEventListener('click', async () => {
     // MANDATORY: Check linked account email first!
     if (!currentUserEmail) {
-      alert('⚠️ Mandatory Account Linking: Please enter your MakeYourLeads account email to verify credits before scraping.');
+      showModal('Account Required', 'Please enter and verify your MakeYourLeads account email to confirm your credit balance.', '⚠️');
       accountInputBox.style.display = 'block';
       unlinkedWarning.style.display = 'flex';
       userEmailInput.focus();
@@ -230,7 +264,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     resultsBox.style.display = 'none';
     progressBox.style.display = 'block';
     progressText.innerText = `Initializing (Target: ${targetCount})...`;
-    progressStatus.innerText = 'Connecting to page...';
+    progressStatus.innerText = 'Scanning feed...';
 
     startBtn.style.display = 'none';
     stopBtn.style.display = 'flex';
@@ -330,7 +364,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // OPTION 1: Save to Dashboard & Download CSV (Deducts credits, stores in CRM)
   syncAndDownloadBtn.addEventListener('click', async () => {
     if (latestLeads.length === 0) {
-      alert('No leads available to sync.');
+      showModal('No Leads', 'There are no scraped leads available to sync.', 'ℹ️');
       return;
     }
 
@@ -352,14 +386,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const data = await res.json();
       if (data.success) {
-        alert(`✅ Success: ${data.message}\nRemaining Credits: ${data.creditsRemaining}`);
+        showModal('Sync Successful', `${data.message}\nRemaining Balance: ${data.creditsRemaining} Credits.`, '✅');
         downloadGeneratedCSV(latestLeads, latestQuery);
         await refreshAccountCredits(currentUserEmail, serverUrl);
       } else {
-        alert(`❌ Sync Notice: ${data.error}`);
+        showModal('Notice', data.error || 'Sync could not be completed.', '⚠️');
       }
     } catch (err) {
-      alert(`Network error connecting to MakeYourLeads: ${err.message}. Triggering local CSV export.`);
+      showModal('Export Triggered', `Server notice: ${err.message}. Exporting CSV directly.`, '📥');
       downloadGeneratedCSV(latestLeads, latestQuery);
     } finally {
       syncAndDownloadBtn.innerHTML = '<span>☁️</span><span>Save to Dashboard & Download CSV</span>';
@@ -370,7 +404,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // OPTION 2: Download Direct CSV (Consumes credits, no CRM storage)
   directDownloadBtn.addEventListener('click', async () => {
     if (latestLeads.length === 0) {
-      alert('No leads available to download.');
+      showModal('No Leads', 'There are no scraped leads available to download.', 'ℹ️');
       return;
     }
 
@@ -392,14 +426,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const data = await res.json();
       if (data.success) {
-        alert(`✅ ${data.message}\nRemaining Credits: ${data.creditsRemaining}`);
+        showModal('Direct Export', `${data.message}\nRemaining Balance: ${data.creditsRemaining} Credits.`, '✅');
         downloadGeneratedCSV(latestLeads, latestQuery);
         await refreshAccountCredits(currentUserEmail, serverUrl);
       } else {
-        alert(`❌ Credit Check Notice: ${data.error}`);
+        showModal('Notice', data.error || 'Could not verify credits.', '⚠️');
       }
     } catch (err) {
-      alert(`Could not verify credit server (${err.message}). Triggering direct CSV export.`);
+      showModal('Export Triggered', `Server notice: ${err.message}. Exporting CSV directly.`, '📥');
       downloadGeneratedCSV(latestLeads, latestQuery);
     } finally {
       directDownloadBtn.innerHTML = '<span>📥</span><span>Download Direct CSV (Credit Only)</span>';

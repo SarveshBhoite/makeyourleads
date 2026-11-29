@@ -9,12 +9,11 @@
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   // Check if session was currently scraping across page reloads
-  chrome.storage.local.get(['isScrapingActive', 'targetLeadCount', 'scrapedLeads', 'currentSearchQuery'], (data) => {
-    if (data.isScrapingActive && (data.scrapedLeads?.length || 0) < (data.targetLeadCount || 30)) {
+  chrome.storage.local.get(['isLinkedInScrapingActive', 'targetLinkedInCount', 'linkedInScrapedLeads', 'linkedInSearchQuery'], (data) => {
+    if (data.isLinkedInScrapingActive && (data.linkedInScrapedLeads?.length || 0) < (data.targetLinkedInCount || 30)) {
       console.log('[MakeYourLeads] Resuming LinkedIn scrape on newly loaded page...');
-      // Brief delay to let LinkedIn render candidates
       setTimeout(() => {
-        resumeLinkedInScrape(data.targetLeadCount || 30);
+        resumeLinkedInScrape(data.targetLinkedInCount || 30);
       }, 1500);
     }
   });
@@ -84,13 +83,13 @@
     if (request.action === 'STOP_SCRAPING') {
       shouldStop = true;
       isScraping = false;
-      chrome.storage.local.set({ isScrapingActive: false });
-      chrome.storage.local.get(['scrapedLeads', 'currentSearchQuery'], (data) => {
-        const leads = data.scrapedLeads || [];
+      chrome.storage.local.set({ isLinkedInScrapingActive: false });
+      chrome.storage.local.get(['linkedInScrapedLeads', 'linkedInSearchQuery'], (data) => {
+        const leads = data.linkedInScrapedLeads || [];
         chrome.runtime.sendMessage({
           action: 'SCRAPE_COMPLETE',
           leads: leads,
-          searchQuery: currentSearchQuery || data.currentSearchQuery || '',
+          searchQuery: currentSearchQuery || data.linkedInSearchQuery || '',
           platform: 'LINKEDIN',
           stoppedByUser: true,
         });
@@ -134,18 +133,18 @@
     // Load existing leads map
     const leadsMap = new Map();
     if (!isFreshStart) {
-      const stored = await chrome.storage.local.get(['scrapedLeads']);
-      if (Array.isArray(stored.scrapedLeads)) {
-        stored.scrapedLeads.forEach(l => {
+      const stored = await chrome.storage.local.get(['linkedInScrapedLeads']);
+      if (Array.isArray(stored.linkedInScrapedLeads)) {
+        stored.linkedInScrapedLeads.forEach(l => {
           if (l.linkedinUrl) leadsMap.set(l.linkedinUrl, l);
         });
       }
     } else {
       await chrome.storage.local.set({
-        scrapedLeads: [],
-        currentSearchQuery: searchQuery,
-        targetLeadCount: targetCount,
-        isScrapingActive: true
+        linkedInScrapedLeads: [],
+        linkedInSearchQuery: searchQuery,
+        targetLinkedInCount: targetCount,
+        isLinkedInScrapingActive: true
       });
     }
 
@@ -263,7 +262,7 @@
           const currentLeadsArray = Array.from(leadsMap.values());
 
           // Save to persistent storage immediately
-          chrome.storage.local.set({ scrapedLeads: currentLeadsArray });
+          chrome.storage.local.set({ linkedInScrapedLeads: currentLeadsArray });
 
           chrome.runtime.sendMessage({
             action: 'SCRAPE_PROGRESS',
@@ -324,9 +323,9 @@
 
         // Persist session before navigating
         await chrome.storage.local.set({
-          scrapedLeads: Array.from(leadsMap.values()),
-          isScrapingActive: true,
-          targetLeadCount: targetCount
+          linkedInScrapedLeads: Array.from(leadsMap.values()),
+          isLinkedInScrapingActive: true,
+          targetLinkedInCount: targetCount
         });
 
         window.location.href = nextUrl.toString();
@@ -337,7 +336,7 @@
 
     const finalLeads = Array.from(leadsMap.values());
     isScraping = false;
-    await chrome.storage.local.set({ scrapedLeads: finalLeads, isScrapingActive: false });
+    await chrome.storage.local.set({ linkedInScrapedLeads: finalLeads, isLinkedInScrapingActive: false });
 
     chrome.runtime.sendMessage({
       action: 'SCRAPE_COMPLETE',
