@@ -1,41 +1,40 @@
-// maps_scraper.js - Injected into Google Maps tabs
+// maps_scraper.js - Universal Injected Script for Google Maps
 (function () {
-  console.log('[Outreach Extractor] Google Maps scraper ready.');
+  console.log('[MakeYourLeads] Google Maps universal scraper ready.');
 
   let isScraping = false;
   let shouldStop = false;
-
   let currentSearchQuery = '';
   let activeCollectedLeads = new Map();
 
   // Helper sleep
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  // Find scrollable feed container on Google Maps
+  // Find scrollable feed container across any OS, browser language, or display resolution
   function getFeedElement() {
-    // Check multiple potential selectors used by Google Maps
-    const candidates = [
+    const selectors = [
       'div[role="feed"]',
-      'div[aria-label*="Results for"]',
-      'div[aria-label*="results"]',
+      'div[aria-label*="Results" i]',
+      'div[aria-label*="results" i]',
       '.m6QErb.DxyBCb.kA9KIf.dS8AEf',
       '.m6QErb[aria-label]',
-      'div.m6QErb'
+      'div.m6QErb',
+      'div[role="main"]'
     ];
 
-    for (const sel of candidates) {
+    for (const sel of selectors) {
       const el = document.querySelector(sel);
       if (el && (el.scrollHeight > el.clientHeight || el.querySelector('div.Nv2PK, a.hfpxzc'))) {
         return el;
       }
     }
 
-    // Fallback: search for parent container of any Nv2PK listing card
+    // Dynamic parent walk: find parent of any card
     const anyCard = document.querySelector('div.Nv2PK, a.hfpxzc, div[data-result-index]');
     if (anyCard) {
       let p = anyCard.parentElement;
       while (p && p !== document.body) {
-        if (p.scrollHeight > 500) return p;
+        if (p.scrollHeight > 500 && p.clientHeight > 300) return p;
         p = p.parentElement;
       }
     }
@@ -43,10 +42,114 @@
     return document.querySelector('div[role="feed"]') || document.body;
   }
 
-  // Parse phone from string or details
-  function cleanPhone(raw) {
-    if (!raw) return '';
-    return raw.replace(/[^\d+]/g, '').trim();
+  // Universal international and local phone number extractor
+  function extractPhoneFromText(text) {
+    if (!text) return '';
+
+    // Universal regex supporting:
+    // 1. Indian formats (+91, 091, 0..., 10-12 digits with spaces or hyphens)
+    // 2. US/Canada/UK/UAE/International formats (+1, +44, +971, (xxx) xxx-xxxx, xxx-xxx-xxxx)
+    // 3. Raw standard landlines (020 12345678, etc.)
+    const phoneRegexes = [
+      /(?:\+?\d{1,3}[\s.-]?)?\(?\d{2,5}\)?[\s.-]?\d{3,5}[\s.-]?\d{3,5}/g,
+      /(?:(?:\+91[\s.-]?|91[\s.-]?|0)?[6-9]\d{4}[\s.-]?\d{5})/g,
+      /(?:0\d{2,4}[\s.-]?\d{5,8})/g,
+      /\b\d{5}[\s.-]?\d{5}\b/g,
+      /\b\d{10,12}\b/g
+    ];
+
+    for (const regex of phoneRegexes) {
+      const matches = text.match(regex);
+      if (matches) {
+        for (const m of matches) {
+          const digits = m.replace(/[^\d]/g, '');
+          // Valid phone number range across global telecom: 10 to 14 digits
+          if (digits.length >= 10 && digits.length <= 14) {
+            // Filter out common false positives (e.g. timestamps, postal pin codes like 411057)
+            if (digits.length === 6) continue;
+            return m.trim();
+          }
+        }
+      }
+    }
+
+    return '';
+  }
+
+  // Universal phone extraction from detail side-pane (across all languages and browser layouts)
+  function getPhoneFromDetailPane() {
+    // 1. Universal Google Maps data-item-id attribute (standardized globally in Google's internal API)
+    const telItems = document.querySelectorAll(
+      '[data-item-id^="phone:tel:"], [data-item-id*="phone"], [data-item-id*="tel:"], a[href^="tel:"]'
+    );
+    for (const el of telItems) {
+      const itemId = el.getAttribute('data-item-id') || '';
+      if (itemId.includes('phone:tel:') || itemId.includes('tel:')) {
+        const raw = itemId.replace(/.*tel:/, '').trim();
+        const p = extractPhoneFromText(raw);
+        if (p) return p;
+      }
+      const href = el.getAttribute('href') || '';
+      if (href.startsWith('tel:')) {
+        const p = extractPhoneFromText(href.replace('tel:', ''));
+        if (p) return p;
+      }
+      const aria = el.getAttribute('aria-label') || el.innerText || '';
+      const p = extractPhoneFromText(aria);
+      if (p) return p;
+    }
+
+    // 2. Multilingual & Icon-based lookup (Phone, Téléphone, Teléfono, Telefon, 电话, etc.)
+    const buttons = document.querySelectorAll(
+      'button[aria-label*="phone" i], button[aria-label*="call" i], button[aria-label*="tél" i], button[aria-label*="tel" i], button[data-tooltip*="phone" i], button.CsEnBe, a.CsEnBe'
+    );
+    for (const btn of buttons) {
+      const aria = btn.getAttribute('aria-label') || btn.innerText || '';
+      const p = extractPhoneFromText(aria);
+      if (p) return p;
+    }
+
+    // 3. Scan phone icon SVGs and their parent/sibling text container
+    const phoneIcons = document.querySelectorAll('svg[aria-hidden="true"], img[src*="phone" i]');
+    for (const icon of phoneIcons) {
+      const container = icon.closest('button, a, div[role="button"]') || icon.parentElement?.parentElement;
+      if (container) {
+        const p = extractPhoneFromText(container.getAttribute('aria-label') || container.innerText || '');
+        if (p) return p;
+      }
+    }
+
+    // 4. Fallback: Scan text inside main detail pane container
+    const pane = document.querySelector('div[role="main"], div.m6QErb.DxyBCb, div.bJ10Ne');
+    if (pane) {
+      const p = extractPhoneFromText(pane.innerText || '');
+      if (p) return p;
+    }
+
+    return '';
+  }
+
+  // Universal website extraction from detail pane
+  function getWebsiteFromDetailPane() {
+    const webEl = document.querySelector(
+      'a[data-item-id="authority"], a[data-item-id*="website" i], a[aria-label*="website" i], a[aria-label*="site" i]'
+    );
+    if (webEl && webEl.href && !webEl.href.includes('google.com/maps')) {
+      return webEl.href;
+    }
+    return '';
+  }
+
+  // Universal address extraction from detail pane
+  function getAddressFromDetailPane() {
+    const addrEl = document.querySelector(
+      'button[data-item-id="address"], button[data-item-id*="address" i], button[aria-label*="Address" i], button[aria-label*="Adresse" i]'
+    );
+    if (addrEl) {
+      const aria = addrEl.getAttribute('aria-label') || addrEl.innerText || '';
+      return aria.replace(/^Address:\s*/i, '').trim();
+    }
+    return '';
   }
 
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
@@ -57,6 +160,7 @@
 
     if (request.action === 'STOP_SCRAPING') {
       shouldStop = true;
+      isScraping = false;
       const leadsArray = Array.from(activeCollectedLeads.values());
       chrome.storage.local.set({ mapsScrapedLeads: leadsArray });
       chrome.runtime.sendMessage({
@@ -89,7 +193,7 @@
 
     // Detect search query from URL or search box
     let searchQuery = '';
-    const searchInput = document.querySelector('#searchboxinput');
+    const searchInput = document.querySelector('#searchboxinput, input[name="q"], input[aria-label*="Search" i]');
     if (searchInput && searchInput.value) {
       searchQuery = searchInput.value.trim();
     } else {
@@ -101,7 +205,7 @@
     if (!feed) {
       chrome.runtime.sendMessage({
         action: 'SCRAPE_ERROR',
-        error: 'Could not find Google Maps search results sidebar. Please run a search first on Google Maps.',
+        error: 'Google Maps results feed not detected. Please make sure search results are displayed.',
       });
       isScraping = false;
       return;
@@ -110,6 +214,7 @@
     const collectedLeads = new Map();
     activeCollectedLeads = collectedLeads;
     currentSearchQuery = searchQuery;
+
     let scrollAttempts = 0;
     const maxScrollAttempts = 300;
     let staleScrolls = 0;
@@ -125,8 +230,8 @@
     while (!shouldStop && collectedLeads.size < targetCount && scrollAttempts < maxScrollAttempts) {
       scrollAttempts++;
 
-      // Scan all card elements in the feed or on document
-      const cards = (feed ? feed.querySelectorAll('div.Nv2PK, div.THOPZb, a.hfpxzc') : []) || [];
+      // Scan all card elements in feed across different Google Maps layouts
+      const cards = (feed ? feed.querySelectorAll('div.Nv2PK, div.THOPZb, a.hfpxzc, div[data-result-index]') : []) || [];
       const fallbackCards = cards.length > 0 ? cards : document.querySelectorAll('div.Nv2PK, a.hfpxzc');
 
       for (const card of fallbackCards) {
@@ -143,14 +248,14 @@
           let category = '';
 
           // Name and URL
-          const linkEl = card.tagName === 'A' ? card : card.querySelector('a.hfpxzc, a[href*="/maps/place/"]');
+          const linkEl = card.tagName === 'A' ? card : card.querySelector('a.hfpxzc, a[href*="/maps/place/"], a[role="link"]');
           if (linkEl) {
             placeUrl = linkEl.href || '';
             name = linkEl.getAttribute('aria-label') || linkEl.innerText || '';
           }
 
           if (!name) {
-            const heading = card.querySelector('.qBF1Pd, .fontHeadlineSmall, div.fontTitleSmall');
+            const heading = card.querySelector('.qBF1Pd, .fontHeadlineSmall, div.fontTitleSmall, h3');
             if (heading) name = heading.innerText.trim();
           }
 
@@ -160,41 +265,13 @@
           const ratingEl = card.querySelector('span.MW4etd, span.ceNzKf');
           if (ratingEl) rating = parseFloat(ratingEl.innerText.trim()) || null;
 
-          const reviewsEl = card.querySelector('span.UY7F9, span[aria-label*="reviews"]');
+          const reviewsEl = card.querySelector('span.UY7F9, span[aria-label*="review" i]');
           if (reviewsEl) {
             const revText = reviewsEl.innerText.replace(/[^\d]/g, '');
             if (revText) reviews = parseInt(revText, 10);
           }
 
-          // Extract phone number from all text, attributes, or aria-labels
-          const cardAllText = card.innerText || '';
-
-          // 1. Regex check on full card text for Indian phone patterns
-          // Handles: 091300 27205, 020 12345678, +91 98765 43210, 09876543210, 9876543210, etc.
-          const phoneRegex = /(?:(?:\+91[\s.-]?|91[\s.-]?|0)?[6-9]\d{4}[\s.-]?\d{5}|0\d{2,4}[\s.-]?\d{5,8}|\+?\d{10,12})/g;
-          const phoneMatches = cardAllText.match(phoneRegex);
-          if (phoneMatches) {
-            for (const match of phoneMatches) {
-              const digitsOnly = match.replace(/[^\d]/g, '');
-              // Ensure it's not a pin code (like 411033) or a rating/review count
-              if (digitsOnly.length >= 10 && digitsOnly.length <= 13) {
-                phone = match.trim();
-                break;
-              }
-            }
-          }
-
-          // 2. Also inspect tel: links or action buttons if present
-          if (!phone) {
-            const telLink = card.querySelector('a[href^="tel:"], button[data-tooltip*="phone" i], button[aria-label*="phone" i]');
-            if (telLink) {
-              const hrefVal = telLink.getAttribute('href') || telLink.getAttribute('aria-label') || '';
-              const cleanHref = hrefVal.replace(/[^\d+]/g, '');
-              if (cleanHref.length >= 10) phone = cleanHref;
-            }
-          }
-
-          // Address, Category from text rows
+          // Address & Category from text snippets
           const textRows = card.querySelectorAll('.W4Efsb, .W4Efsb > span, div.UaQ4mc');
           textRows.forEach((row) => {
             const txt = row.innerText.trim();
@@ -206,17 +283,44 @@
               if (parts[1]) address = parts[1].trim();
             } else if (!category && txt.length < 35 && !/\d/.test(txt)) {
               category = txt;
-            } else if (!address && /\b(road|lane|nagar|wadi|pune|street|opposite|near|bldg|chowk|floor)\b/i.test(txt)) {
+            } else if (!address && /\b(road|lane|nagar|wadi|pune|street|opposite|near|bldg|chowk|floor|wakad|hinjewadi|mumbai|delhi|bangalore)\b/i.test(txt)) {
               address = txt;
             }
           });
 
-          // Website icon button if present
+          // Website button on card preview
           const websiteBtn = card.querySelector('a[data-value="Website"], a[aria-label*="website" i]');
           if (websiteBtn) website = websiteBtn.href || '';
 
-          // STRICT FILTER: If no phone number is found on this business, discard it!
-          // We only save leads that have a valid contact number.
+          // 1. FAST PASS: Direct phone extraction from card preview if visible
+          const cardAllText = card.innerText || '';
+          phone = extractPhoneFromText(cardAllText);
+
+          if (!phone) {
+            const telLink = card.querySelector('a[href^="tel:"], button[data-tooltip*="phone" i], button[aria-label*="phone" i]');
+            if (telLink) {
+              const hrefVal = telLink.getAttribute('href') || telLink.getAttribute('aria-label') || '';
+              phone = extractPhoneFromText(hrefVal);
+            }
+          }
+
+          // 2. DETAIL PANE INSPECTION: If card doesn't show phone, inspect detail pane
+          if (!phone && linkEl && collectedLeads.size < targetCount) {
+            try {
+              linkEl.click();
+              // Wait for Google Maps async detail panel to populate
+              await sleep(900);
+
+              phone = getPhoneFromDetailPane();
+
+              if (!website) website = getWebsiteFromDetailPane();
+              if (!address) address = getAddressFromDetailPane();
+            } catch (clickErr) {
+              console.log('[MakeYourLeads] Detail inspection note:', clickErr);
+            }
+          }
+
+          // STRICT FILTER: Require verified phone number
           if (!phone) {
             continue;
           }
@@ -240,35 +344,34 @@
             status: `Collected: ${name} (${phone})`,
           });
         } catch (cardErr) {
-          console.error('[Outreach] Error parsing card:', cardErr);
+          console.error('[MakeYourLeads] Error parsing card:', cardErr);
         }
       }
 
-      // Scroll the container down
+      // Scroll container down
       if (feed && feed !== document.body) {
         feed.scrollTop += 800;
         feed.scrollBy(0, 1000);
       }
-      // Also scroll the last visible card into view to force Google Maps to render next batch
       const allRendered = document.querySelectorAll('div.Nv2PK');
       if (allRendered.length > 0) {
         allRendered[allRendered.length - 1].scrollIntoView({ behavior: 'smooth', block: 'end' });
       }
 
-      await sleep(2000);
+      await sleep(1500);
 
       // Check if end of list reached
       const endOfList = document.querySelector('.HlvSq, .pbTTYe');
-      if (endOfList && endOfList.innerText.includes("reached the end")) {
-        console.log('[Outreach] End of Google Maps results reached.');
+      if (endOfList && (endOfList.innerText.includes("reached the end") || endOfList.innerText.includes("No more results"))) {
+        console.log('[MakeYourLeads] End of Google Maps results reached.');
         break;
       }
 
-      // Stale check: stop if 3 consecutive scrolls produce no new rendered items
+      // Stop if 3 consecutive scrolls produce no new listings
       if (allRendered.length === lastRenderedCount) {
         staleScrolls++;
         if (staleScrolls >= 3) {
-          console.log('[Outreach] Stopped: 3 scrolls produced no new listings.');
+          console.log('[MakeYourLeads] Stopped: 3 scrolls produced no new listings.');
           break;
         }
       } else {
@@ -279,6 +382,7 @@
 
     const leadsArray = Array.from(collectedLeads.values());
     isScraping = false;
+    await chrome.storage.local.set({ mapsScrapedLeads: leadsArray });
 
     chrome.runtime.sendMessage({
       action: 'SCRAPE_COMPLETE',
