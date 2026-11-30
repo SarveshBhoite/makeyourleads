@@ -267,22 +267,24 @@ export default function LandingPage() {
             {/* Starter */}
             <div className="p-8 rounded-3xl bg-[#0f172a] border border-slate-800 flex flex-col justify-between">
               <div>
-                <h3 className="text-lg font-bold text-white">Trial Starter</h3>
-                <p className="text-xs text-slate-400 mt-1">For testing and small outreach runs</p>
-                <div className="text-3xl font-extrabold text-white mt-4">Free</div>
-                <div className="text-xs text-slate-500 font-medium">Includes 50 Free Credits on signup</div>
+                <h3 className="text-lg font-bold text-white">Starter Pack</h3>
+                <p className="text-xs text-slate-400 mt-1">For targeted campaigns and fast launches</p>
+                <div className="text-3xl font-extrabold text-white mt-4">₹999 <span className="text-xs font-normal text-slate-400">/ top-up</span></div>
+                <div className="text-xs text-emerald-400 font-semibold mt-1">700 Verified Contact Leads</div>
 
                 <ul className="mt-6 space-y-3 text-xs text-slate-300">
-                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> 50 Verified Leads</li>
-                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> Google Maps & LinkedIn</li>
-                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> Clean Excel / CSV Export</li>
+                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-emerald-400" /> 700 Verified Phone/Email Leads</li>
+                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-emerald-400" /> ₹1.42 per verified contact</li>
+                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-emerald-400" /> Google Maps & LinkedIn Engine</li>
+                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-emerald-400" /> Clean Excel / CSV 1-Click Export</li>
+                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-emerald-400" /> Zero expiration on credits</li>
                 </ul>
               </div>
               <Link
                 href="/signup"
                 className="mt-8 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs text-center transition"
               >
-                Sign Up Free
+                Get Started
               </Link>
             </div>
 
@@ -294,11 +296,12 @@ export default function LandingPage() {
               <div>
                 <h3 className="text-lg font-bold text-white">Growth Calling Pack</h3>
                 <p className="text-xs text-slate-400 mt-1">For active telecallers and sales reps</p>
-                <div className="text-3xl font-extrabold text-white mt-4">₹1,999 <span className="text-xs font-normal text-slate-400">/ top-up</span></div>
-                <div className="text-xs text-sky-400 font-semibold">1,000 Verified Contact Credits</div>
+                <div className="text-3xl font-extrabold text-white mt-4">₹2,999 <span className="text-xs font-normal text-slate-400">/ top-up</span></div>
+                <div className="text-xs text-sky-400 font-semibold mt-1">2,500 Verified Contact Leads</div>
 
                 <ul className="mt-6 space-y-3 text-xs text-slate-300">
-                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> 1,000 Verified Phone/Email Leads</li>
+                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> 2,500 Verified Phone/Email Leads</li>
+                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> ₹1.20 per verified contact</li>
                   <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> Unlimited Multi-Page Auto-Scroll</li>
                   <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> Query Tracking & Lead CRM</li>
                   <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> WhatsApp Direct Link Format</li>
@@ -315,13 +318,14 @@ export default function LandingPage() {
             {/* Agency */}
             <div className="p-8 rounded-3xl bg-[#0f172a] border border-slate-800 flex flex-col justify-between">
               <div>
-                <h3 className="text-lg font-bold text-white">Agency Unlimited</h3>
+                <h3 className="text-lg font-bold text-white">Agency Scale</h3>
                 <p className="text-xs text-slate-400 mt-1">For high-volume marketing agencies</p>
-                <div className="text-3xl font-extrabold text-white mt-4">₹4,999 <span className="text-xs font-normal text-slate-400">/ top-up</span></div>
-                <div className="text-xs text-slate-500 font-medium">3,500 Verified Contact Credits</div>
+                <div className="text-3xl font-extrabold text-white mt-4">₹7,999 <span className="text-xs font-normal text-slate-400">/ top-up</span></div>
+                <div className="text-xs text-emerald-400 font-semibold mt-1">10,000 Verified Contact Leads</div>
 
                 <ul className="mt-6 space-y-3 text-xs text-slate-300">
-                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> 3,500 Verified Leads</li>
+                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> 10,000 Verified Leads</li>
+                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> ₹0.80 per verified contact</li>
                   <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> Priority Extraction Throttling</li>
                   <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> Custom Admin Top-up Control</li>
                   <li className="flex items-center gap-2"><Check className="h-4 w-4 text-sky-400" /> Dedicated Account Manager</li>

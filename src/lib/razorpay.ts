@@ -18,9 +18,9 @@ export const CREDIT_PLANS: CreditPlan[] = [
   {
     id: 'plan_starter',
     name: 'Starter Pack',
-    credits: 500,
+    credits: 700,
     priceInr: 999,
-    badge: '₹2.00 / Lead',
+    badge: '₹1.42 / Lead',
   },
   {
     id: 'plan_growth',
