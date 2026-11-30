@@ -518,7 +518,7 @@
       <span>Target Leads to Extract</span>
       <span style="font-size: 10px; color: var(--text-dim);">Max 1,000</span>
     </div>
-    <input type="number" id="leadCount" value="50" min="5" max="1000" class="field-input">
+    <input type="text" inputmode="numeric" id="leadCount" value="50" class="field-input">
   </div>
 
   <!-- Action Buttons -->
@@ -557,18 +557,7 @@
     </button>
   </div>
 
-  <!-- Optional Settings (Hidden by default so URL doesn't look weird) -->
-  <div id="settingsToggle" class="settings-toggle">
-    <span>⚙️ Server Settings</span>
-  </div>
-  <div id="settingsPanel" class="settings-panel">
-    <div class="field-group" style="margin-bottom: 0;">
-      <div class="field-label">
-        <span>MakeYourLeads Web URL</span>
-      </div>
-      <input type="text" id="serverUrl" value="https://makeyourleads-ten.vercel.app" class="field-input" style="font-size: 11px; padding: 6px 10px;">
-    </div>
-  </div>
+  <input type="hidden" id="serverUrl" value="https://makeyourleads-ten.vercel.app">
 
   <!-- In-App Notification Modal (Replaces ugly browser alert) -->
   <div id="customModal" class="custom-modal-overlay">

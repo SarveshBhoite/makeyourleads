@@ -219,6 +219,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (currentUserEmail) refreshAccountCredits(currentUserEmail, serverUrlInput.value);
   });
 
+  leadCountInput.addEventListener('input', () => {
+    leadCountInput.value = leadCountInput.value.replace(/\D/g, '');
+  });
+
   leadCountInput.addEventListener('change', () => {
     chrome.storage.local.set({ leadCount: leadCountInput.value });
   });
