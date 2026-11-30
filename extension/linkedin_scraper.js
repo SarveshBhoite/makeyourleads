@@ -105,19 +105,32 @@
       }
 
       const targetCount = parseInt(request.targetCount, 10) || 30;
-      startLinkedInScraping(targetCount, true);
+      const existingFilter = request.existingFilter || { phones: [], names: [], linkedins: [] };
+      startLinkedInScraping(targetCount, true, existingFilter);
       sendResponse({ status: 'STARTED' });
       return true;
     }
   });
 
   async function resumeLinkedInScrape(targetCount) {
-    startLinkedInScraping(targetCount, false);
+    chrome.storage.local.get(['existingLinkedInFilter'], (data) => {
+      startLinkedInScraping(targetCount, false, data.existingLinkedInFilter || { phones: [], names: [], linkedins: [] });
+    });
   }
 
-  async function startLinkedInScraping(targetCount, isFreshStart = true) {
+  async function startLinkedInScraping(targetCount, isFreshStart = true, existingFilter = { phones: [], names: [], linkedins: [] }) {
     isScraping = true;
     shouldStop = false;
+
+    // Fast O(1) Sets for immediate duplicate filtering
+    const existingPhonesSet = new Set((existingFilter.phones || []).map(p => String(p).replace(/[^\d+]/g, '')));
+    const existingNamesSet = new Set((existingFilter.names || []).map(n => String(n).toLowerCase().trim()));
+    const existingLinkedinsSet = new Set((existingFilter.linkedins || []).map(u => String(u).toLowerCase().split('?')[0].replace(/\/+$/, '')));
+    let skippedExistingCount = 0;
+
+    if (isFreshStart) {
+      chrome.storage.local.set({ existingLinkedInFilter: existingFilter });
+    }
 
     // Detect search query
     let searchQuery = '';
@@ -203,6 +216,12 @@
           if (!cleanUrl.includes('/in/') || cleanUrl.endsWith('/in') || cleanUrl.includes('/overlay/')) continue;
           if (leadsMap.has(cleanUrl)) continue;
 
+          // REAL-TIME DUPLICATE SKIP: If LinkedIn profile already exists in DB, skip instantly without fetching profile contact!
+          if (existingLinkedinsSet.has(cleanUrl.toLowerCase())) {
+            skippedExistingCount++;
+            continue;
+          }
+
           // Extract Primary Name
           let fullName = '';
           const nameContainer = primaryTitleLink.querySelector('span[aria-hidden="true"], span.actor-name') ||
@@ -217,6 +236,12 @@
           fullName = fullName.split('\n')[0].replace(/·.*$/, '').replace(/â€¢.*$/, '').trim();
 
           if (!fullName || fullName.toLowerCase().includes('linkedin member') || fullName.toLowerCase().includes('mutual connection')) {
+            continue;
+          }
+
+          // REAL-TIME DUPLICATE SKIP: If Full Name already exists in DB, skip instantly
+          if (existingNamesSet.has(fullName.toLowerCase())) {
+            skippedExistingCount++;
             continue;
           }
 
@@ -248,6 +273,15 @@
             continue;
           }
 
+          // REAL-TIME DUPLICATE SKIP: If Phone number already exists in DB, skip
+          if (phone) {
+            const phoneDigits = phone.replace(/[^\d+]/g, '');
+            if (existingPhonesSet.has(phoneDigits) || existingPhonesSet.has(phone)) {
+              skippedExistingCount++;
+              continue;
+            }
+          }
+
           const lead = {
             fullName,
             businessName: fullName,
@@ -264,11 +298,12 @@
           // Save to persistent storage immediately
           chrome.storage.local.set({ linkedInScrapedLeads: currentLeadsArray });
 
+          const skipNote = skippedExistingCount > 0 ? ` (${skippedExistingCount} saved leads bypassed)` : '';
           chrome.runtime.sendMessage({
             action: 'SCRAPE_PROGRESS',
             count: leadsMap.size,
             target: targetCount,
-            status: `Collected: ${fullName} (${phone || email})`,
+            status: `Collected fresh: ${fullName}${skipNote}`,
           });
         } catch (cardErr) {
           console.error('[MakeYourLeads] Error parsing candidate:', cardErr);

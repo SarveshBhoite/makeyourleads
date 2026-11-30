@@ -16,15 +16,12 @@ export async function POST(req: Request) {
       razorpay_payment_id,
       razorpay_signature,
       planId,
+      credits,
+      customAmount,
     } = await req.json();
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !planId) {
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return NextResponse.json({ success: false, error: 'Missing payment signature components' }, { status: 400 });
-    }
-
-    const plan = CREDIT_PLANS.find((p) => p.id === planId);
-    if (!plan) {
-      return NextResponse.json({ success: false, error: 'Invalid plan' }, { status: 400 });
     }
 
     // 1. Verify HMAC SHA256 Signature
@@ -41,29 +38,45 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Add Credits to User Balance
+    // 2. Determine credits to grant
+    let creditsGranted = 0;
+    let description = '';
+
+    if (planId === 'custom' && credits) {
+      creditsGranted = parseInt(credits, 10);
+      description = `Purchased Custom Pack (${creditsGranted.toLocaleString()} Credits for ₹${customAmount || Math.round(creditsGranted * 1.5)}) via Razorpay (Payment ID: ${razorpay_payment_id})`;
+    } else {
+      const plan = CREDIT_PLANS.find((p) => p.id === planId);
+      if (!plan) {
+        return NextResponse.json({ success: false, error: 'Invalid plan' }, { status: 400 });
+      }
+      creditsGranted = plan.credits;
+      description = `Purchased ${plan.name} (${plan.credits} Credits for ₹${plan.priceInr}) via Razorpay (Payment ID: ${razorpay_payment_id})`;
+    }
+
+    // 3. Increment Credits
     const updatedUser = await prisma.user.update({
       where: { id: session.id },
       data: {
         creditsBalance: {
-          increment: plan.credits,
+          increment: creditsGranted,
         },
       },
     });
 
-    // 3. Log into Credit Ledger
+    // 4. Log into Credit Ledger
     await prisma.creditLedger.create({
       data: {
         userId: session.id,
-        amount: plan.credits,
+        amount: creditsGranted,
         type: 'CREDIT_PURCHASE',
-        description: `Purchased ${plan.name} (${plan.credits} Credits) via Razorpay (Payment ID: ${razorpay_payment_id})`,
+        description,
       },
     });
 
     return NextResponse.json({
       success: true,
-      message: `Successfully credited ${plan.credits.toLocaleString()} leads to your account!`,
+      message: `Successfully credited ${creditsGranted.toLocaleString()} leads to your account!`,
       creditsBalance: updatedUser.creditsBalance,
     });
   } catch (error: any) {

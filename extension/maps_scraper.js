@@ -181,15 +181,21 @@
       }
 
       const targetCount = parseInt(request.targetCount, 10) || 50;
-      startScraping(targetCount);
+      const existingFilter = request.existingFilter || { phones: [], names: [] };
+      startScraping(targetCount, existingFilter);
       sendResponse({ status: 'STARTED' });
       return true;
     }
   });
 
-  async function startScraping(targetCount) {
+  async function startScraping(targetCount, existingFilter = { phones: [], names: [] }) {
     isScraping = true;
     shouldStop = false;
+
+    // Build lookup sets for existing DB leads to skip in real time
+    const existingPhonesSet = new Set((existingFilter.phones || []).map(p => String(p).replace(/[^\d+]/g, '')));
+    const existingNamesSet = new Set((existingFilter.names || []).map(n => String(n).toLowerCase().trim()));
+    let skippedExistingCount = 0;
 
     // Detect search query from URL or search box
     let searchQuery = '';
@@ -259,7 +265,23 @@
             if (heading) name = heading.innerText.trim();
           }
 
+          // Strip Google Maps link state suffixes like "· Visited link"
+          name = name
+            .replace(/\s*·\s*Visited link.*$/i, '')
+            .replace(/\s*·\s*Website.*$/i, '')
+            .replace(/\s*·\s*Directions.*$/i, '')
+            .replace(/\s*Visited link.*$/i, '')
+            .replace(/\s*Â·.*$/i, '')
+            .replace(/\s*â€¢.*$/i, '')
+            .trim();
+
           if (!name || collectedLeads.has(name)) continue;
+
+          // REAL-TIME DUPLICATE SKIP: If business name already exists in user's saved DB leads, skip immediately!
+          if (existingNamesSet.has(name.toLowerCase())) {
+            skippedExistingCount++;
+            continue;
+          }
 
           // Rating & Reviews
           const ratingEl = card.querySelector('span.MW4etd, span.ceNzKf');
@@ -308,10 +330,14 @@
           if (!phone && linkEl && collectedLeads.size < targetCount) {
             try {
               linkEl.click();
-              // Wait for Google Maps async detail panel to populate
-              await sleep(900);
-
-              phone = getPhoneFromDetailPane();
+              // Adaptive fast polling: wait only until phone appears or max 650ms (faster scraping speed)
+              let waited = 0;
+              while (waited < 650) {
+                await sleep(130);
+                waited += 130;
+                phone = getPhoneFromDetailPane();
+                if (phone) break;
+              }
 
               if (!website) website = getWebsiteFromDetailPane();
               if (!address) address = getAddressFromDetailPane();
@@ -322,6 +348,13 @@
 
           // STRICT FILTER: Require verified phone number
           if (!phone) {
+            continue;
+          }
+
+          // REAL-TIME DUPLICATE SKIP: If phone number already exists in user's saved DB leads, skip!
+          const phoneDigits = phone.replace(/[^\d+]/g, '');
+          if (existingPhonesSet.has(phoneDigits) || existingPhonesSet.has(phone)) {
+            skippedExistingCount++;
             continue;
           }
 
@@ -337,11 +370,12 @@
           collectedLeads.set(name, lead);
           chrome.storage.local.set({ mapsScrapedLeads: Array.from(collectedLeads.values()), mapsSearchQuery: searchQuery });
 
+          const skipNote = skippedExistingCount > 0 ? ` (${skippedExistingCount} saved leads bypassed)` : '';
           chrome.runtime.sendMessage({
             action: 'SCRAPE_PROGRESS',
             count: collectedLeads.size,
             target: targetCount,
-            status: `Collected: ${name} (${phone})`,
+            status: `Collected fresh: ${name}${skipNote}`,
           });
         } catch (cardErr) {
           console.error('[MakeYourLeads] Error parsing card:', cardErr);
@@ -350,15 +384,15 @@
 
       // Scroll container down
       if (feed && feed !== document.body) {
-        feed.scrollTop += 800;
-        feed.scrollBy(0, 1000);
+        feed.scrollTop += 900;
+        feed.scrollBy(0, 1100);
       }
       const allRendered = document.querySelectorAll('div.Nv2PK');
       if (allRendered.length > 0) {
         allRendered[allRendered.length - 1].scrollIntoView({ behavior: 'smooth', block: 'end' });
       }
 
-      await sleep(1500);
+      await sleep(1000);
 
       // Check if end of list reached
       const endOfList = document.querySelector('.HlvSq, .pbTTYe');

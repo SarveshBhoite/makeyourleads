@@ -152,8 +152,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     'linkedInScrapedLeads',
     'linkedInSearchQuery'
   ], async (data) => {
-    const defaultLiveUrl = 'https://makeyourleads-ten.vercel.app';
-    if (data.serverUrl && !data.serverUrl.includes('localhost:3000')) {
+    // Default to the current origin if opened from app or localhost:3000 if developing
+    const defaultLiveUrl = 'http://localhost:3000';
+    if (data.serverUrl) {
       serverUrlInput.value = data.serverUrl;
     } else {
       serverUrlInput.value = defaultLiveUrl;
@@ -264,10 +265,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     resultsBox.style.display = 'none';
     progressBox.style.display = 'block';
     progressText.innerText = `Initializing (Target: ${targetCount})...`;
-    progressStatus.innerText = 'Scanning feed...';
+    progressStatus.innerText = 'Checking existing saved leads...';
 
     startBtn.style.display = 'none';
     stopBtn.style.display = 'flex';
+
+    // Fetch existing leads from the user's DB so we can skip them in real time
+    let existingFilter = { phones: [], names: [], linkedins: [] };
+    try {
+      const cleanServer = (serverUrlInput.value || 'https://makeyourleads-ten.vercel.app').replace(/\/+$/, '');
+      const existRes = await fetch(`${cleanServer}/api/extension/existing-leads?email=${encodeURIComponent(currentUserEmail)}`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (existRes.ok) {
+        const existData = await existRes.json();
+        if (existData.success) {
+          existingFilter = {
+            phones: existData.existingPhones || [],
+            names: existData.existingNames || [],
+            linkedins: existData.existingLinkedins || []
+          };
+          console.log(`[MakeYourLeads] Loaded ${existingFilter.phones.length} existing phones to skip.`);
+        }
+      }
+    } catch (filterErr) {
+      console.warn('[MakeYourLeads] Could not fetch existing leads filter:', filterErr);
+    }
 
     const scriptFile = currentPlatform === 'GOOGLE_MAPS' ? 'maps_scraper.js' : 'linkedin_scraper.js';
     const actionName = currentPlatform === 'GOOGLE_MAPS' ? 'START_MAPS_SCRAPING' : 'START_LINKEDIN_SCRAPING';
@@ -284,6 +308,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     chrome.tabs.sendMessage(activeTabId, {
       action: actionName,
       targetCount,
+      existingFilter,
     }, (response) => {
       if (chrome.runtime.lastError) {
         progressStatus.innerText = `Ready. Please make sure the search results are visible on page.`;

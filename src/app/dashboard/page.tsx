@@ -22,6 +22,7 @@ import {
   Zap,
   CheckCircle2,
   X,
+  Calculator,
 } from 'lucide-react';
 import { CREDIT_PLANS, CreditPlan } from '@/lib/creditPlans';
 
@@ -55,11 +56,14 @@ export default function ClientDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalFilteredLeads, setTotalFilteredLeads] = useState(0);
   const [stats, setStats] = useState({ totalLeads: 0, mapsLeads: 0, linkedinLeads: 0, creditsBalance: 0 });
 
   // Top Up & Razorpay state
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<CreditPlan>(CREDIT_PLANS[1]); // Default to Growth Pack
+  const [selectedPlan, setSelectedPlan] = useState<CreditPlan | null>(CREDIT_PLANS[0]); // Default 700 pack
+  const [isCustomMode, setIsCustomMode] = useState(false);
+  const [customCredits, setCustomCredits] = useState('1000');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
   // Column selection for export
@@ -113,10 +117,11 @@ export default function ClientDashboard() {
     }
   };
 
+  // 50 Leads per page with server-side search pagination
   const fetchLeads = async (targetPage = page, src = sourceFilter, query = searchQuery) => {
     setLoading(true);
     try {
-      let url = `/api/leads?page=${targetPage}&limit=30`;
+      let url = `/api/leads?page=${targetPage}&limit=50`;
       if (src !== 'ALL') url += `&source=${src}`;
       if (query) url += `&query=${encodeURIComponent(query)}`;
 
@@ -124,7 +129,8 @@ export default function ClientDashboard() {
       const data = await res.json();
       if (data.success) {
         setLeads(data.leads);
-        setTotalPages(data.pagination.totalPages);
+        setTotalPages(data.pagination.totalPages || 1);
+        setTotalFilteredLeads(data.pagination.totalCount || 0);
         setStats(data.stats);
       }
     } catch (e) {
@@ -144,19 +150,32 @@ export default function ClientDashboard() {
     router.push('/login');
   };
 
-  // Razorpay Checkout Handler
-  const handleInitiatePayment = async (plan: CreditPlan) => {
+  // Calculate Custom Price @ ₹1.5 per lead
+  const customCreditsNum = parseInt(customCredits, 10) || 0;
+  const customPriceInr = Math.round(customCreditsNum * 1.5);
+
+  // Razorpay Checkout Handler (Supports both pre-built packs and custom credit top-up)
+  const handleInitiatePayment = async () => {
     if (!window.Razorpay) {
       alert('Razorpay payment gateway is loading. Please try again in a few seconds.');
       return;
     }
 
+    if (isCustomMode && customCreditsNum < 100) {
+      alert('Please enter at least 100 credits for custom top-up.');
+      return;
+    }
+
     setIsProcessingPayment(true);
     try {
+      const payload = isCustomMode
+        ? { planId: 'custom', customCredits: customCreditsNum }
+        : { planId: selectedPlan?.id };
+
       const res = await fetch('/api/payments/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId: plan.id }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -171,7 +190,7 @@ export default function ClientDashboard() {
         amount: data.order.amount,
         currency: data.order.currency,
         name: 'MakeYourLeads',
-        description: `${plan.name} (${plan.credits.toLocaleString()} Credits)`,
+        description: data.order.planName,
         image: '/iconlogo.png',
         order_id: data.order.id,
         handler: async function (response: any) {
@@ -183,7 +202,9 @@ export default function ClientDashboard() {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                planId: plan.id,
+                planId: data.order.planId,
+                credits: data.order.credits,
+                customAmount: data.order.priceInr,
               }),
             });
 
@@ -221,7 +242,7 @@ export default function ClientDashboard() {
   // Safe Excel CSV Exporter with Formula Escaping
   const exportFilteredLeads = async () => {
     try {
-      let url = `/api/leads?limit=5000`;
+      let url = `/api/leads?all=true`;
       if (sourceFilter !== 'ALL') url += `&source=${sourceFilter}`;
       if (searchQuery) url += `&query=${encodeURIComponent(searchQuery)}`;
 
@@ -246,7 +267,6 @@ export default function ClientDashboard() {
           .map((colKey) => {
             let val = lead[colKey] ?? '';
 
-            // CRITICAL: Format phone number as ="..." to avoid Excel scientific notation (e.g. 9.1987E+11)
             if (colKey === 'formattedPhone' || colKey === 'phoneNumber') {
               if (val) {
                 return `="${String(val).replace(/"/g, '""')}"`;
@@ -330,7 +350,7 @@ export default function ClientDashboard() {
         {/* Stats Row */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-5 rounded-2xl bg-[#0f141f] border border-slate-800/80">
-            <span className="text-xs text-slate-400 font-semibold block uppercase tracking-wider">Total Leads Collected</span>
+            <span className="text-xs text-slate-400 font-semibold block uppercase tracking-wider">Total Unique Leads</span>
             <div className="text-3xl font-extrabold text-white mt-1">{stats.totalLeads.toLocaleString()}</div>
           </div>
           <div className="p-5 rounded-2xl bg-[#0f141f] border border-slate-800/80">
@@ -354,6 +374,7 @@ export default function ClientDashboard() {
                 onChange={(e) => {
                   const s = e.target.value as any;
                   setSourceFilter(s);
+                  setPage(1);
                   fetchLeads(1, s, searchQuery);
                 }}
                 className="bg-transparent text-white font-bold focus:outline-none cursor-pointer"
@@ -364,15 +385,16 @@ export default function ClientDashboard() {
               </select>
             </div>
 
-            {/* Live Search */}
+            {/* Live Global Search with Instant Pagination Sync */}
             <div className="relative flex-1 sm:w-64">
               <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
               <input
                 type="text"
-                placeholder="Search name, phone, query..."
+                placeholder="Search across all leads..."
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
+                  setPage(1);
                   fetchLeads(1, sourceFilter, e.target.value);
                 }}
                 className="w-full bg-[#151c2c] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
@@ -425,7 +447,7 @@ export default function ClientDashboard() {
                   <tr>
                     <td colSpan={7} className="text-center py-16 text-slate-500">
                       <Database className="h-8 w-8 mx-auto mb-2 text-slate-600" />
-                      No leads found matching your criteria. Start scraping with the extension!
+                      No leads found matching your search. Start extracting with the MakeYourLeads extension!
                     </td>
                   </tr>
                 ) : (
@@ -516,10 +538,13 @@ export default function ClientDashboard() {
             </table>
           </div>
 
-          {/* Pagination Controls */}
-          <div className="p-4 bg-[#151c2c] border-t border-slate-800 flex items-center justify-between">
+          {/* Pagination Controls - 50 items per page */}
+          <div className="p-4 bg-[#151c2c] border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
             <span className="text-xs text-slate-400">
-              Page <span className="font-bold text-white">{page}</span> of <span className="font-bold text-white">{totalPages}</span>
+              Showing <span className="font-bold text-white">{leads.length}</span> of{' '}
+              <span className="font-bold text-white">{totalFilteredLeads.toLocaleString()}</span> leads (Page{' '}
+              <span className="font-bold text-white">{page}</span> of{' '}
+              <span className="font-bold text-white">{totalPages}</span>)
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -529,10 +554,16 @@ export default function ClientDashboard() {
                   setPage(p);
                   fetchLeads(p);
                 }}
-                className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300"
+                className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
               >
                 <ChevronLeft className="h-4 w-4" />
+                <span>Previous</span>
               </button>
+
+              <span className="px-3 py-1 bg-slate-900 rounded-lg text-xs font-mono font-bold text-blue-400 border border-slate-800">
+                {page} / {totalPages}
+              </span>
+
               <button
                 disabled={page >= totalPages}
                 onClick={() => {
@@ -540,8 +571,9 @@ export default function ClientDashboard() {
                   setPage(p);
                   fetchLeads(p);
                 }}
-                className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300"
+                className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
               >
+                <span>Next</span>
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
@@ -549,10 +581,10 @@ export default function ClientDashboard() {
         </div>
       </main>
 
-      {/* Razorpay Credit Top Up Modal */}
+      {/* Razorpay Credit Top Up Modal (With Pre-built Packs + Custom Lead Calculator) */}
       {isTopUpOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0f141f] border border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl relative">
+          <div className="bg-[#0f141f] border border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto">
             <button
               onClick={() => setIsTopUpOpen(false)}
               className="absolute right-4 top-4 text-slate-400 hover:text-white p-1 rounded-lg"
@@ -570,39 +602,119 @@ export default function ClientDashboard() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-              {CREDIT_PLANS.map((plan) => (
-                <div
-                  key={plan.id}
-                  onClick={() => setSelectedPlan(plan)}
-                  className={`cursor-pointer rounded-2xl p-4 border transition relative ${
-                    selectedPlan.id === plan.id
-                      ? 'bg-blue-600/10 border-blue-500 shadow-lg shadow-blue-500/10'
-                      : 'bg-[#151c2c] border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  {plan.popular && (
-                    <span className="absolute -top-2.5 right-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full shadow">
-                      Most Popular
-                    </span>
-                  )}
-                  <div className="text-xs font-bold text-slate-300">{plan.name}</div>
-                  <div className="text-xl font-extrabold text-white mt-2">
-                    {plan.credits.toLocaleString()}{' '}
-                    <span className="text-[11px] font-normal text-slate-400">Leads</span>
-                  </div>
-                  <div className="text-base font-extrabold text-emerald-400 mt-1">₹{plan.priceInr.toLocaleString()}</div>
-                  <div className="text-[10px] text-slate-400 mt-2 bg-slate-900/60 rounded px-2 py-0.5 inline-block">
-                    {plan.badge}
-                  </div>
-                </div>
-              ))}
+            {/* Mode Switcher: Prebuilt Packs vs Custom Calculator */}
+            <div className="flex rounded-xl bg-[#151c2c] p-1 border border-slate-800 mb-5">
+              <button
+                type="button"
+                onClick={() => setIsCustomMode(false)}
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
+                  !isCustomMode
+                    ? 'bg-blue-600 text-white shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Standard Packs
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsCustomMode(true)}
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 ${
+                  isCustomMode
+                    ? 'bg-blue-600 text-white shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Calculator className="h-3.5 w-3.5" />
+                <span>Custom Amount (₹1.5 / Lead)</span>
+              </button>
             </div>
 
-            <div className="space-y-3 bg-[#151c2c] p-4 rounded-2xl border border-slate-800 text-xs mb-6">
+            {!isCustomMode ? (
+              /* Pre-built Packs */
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                {CREDIT_PLANS.map((plan) => (
+                  <div
+                    key={plan.id}
+                    onClick={() => setSelectedPlan(plan)}
+                    className={`cursor-pointer rounded-2xl p-4 border transition relative ${
+                      selectedPlan?.id === plan.id
+                        ? 'bg-blue-600/10 border-blue-500 shadow-lg shadow-blue-500/10'
+                        : 'bg-[#151c2c] border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    {plan.popular && (
+                      <span className="absolute -top-2.5 right-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full shadow">
+                        Most Popular
+                      </span>
+                    )}
+                    <div className="text-xs font-bold text-slate-300">{plan.name}</div>
+                    <div className="text-xl font-extrabold text-white mt-2">
+                      {plan.credits.toLocaleString()}{' '}
+                      <span className="text-[11px] font-normal text-slate-400">Leads</span>
+                    </div>
+                    <div className="text-base font-extrabold text-emerald-400 mt-1">₹{plan.priceInr.toLocaleString()}</div>
+                    <div className="text-[10px] text-slate-400 mt-2 bg-slate-900/60 rounded px-2 py-0.5 inline-block">
+                      {plan.badge}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              /* Custom Lead Calculator (@ ₹1.5 per lead) */
+              <div className="bg-[#151c2c] p-5 rounded-2xl border border-slate-800 mb-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-xs font-bold text-white mb-1">
+                      Enter How Many Leads / Credits You Want:
+                    </label>
+                    <span className="text-[11px] text-slate-400">Custom rate: ₹1.50 per lead</span>
+                  </div>
+                  <div className="w-full sm:w-44">
+                    <input
+                      type="number"
+                      step="50"
+                      min="100"
+                      value={customCredits}
+                      onChange={(e) => setCustomCredits(e.target.value)}
+                      placeholder="e.g. 1000"
+                      className="w-full bg-[#0f141f] border border-blue-500/40 rounded-xl px-3 py-2 text-base font-mono font-bold text-white focus:outline-none focus:border-blue-500 text-right"
+                    />
+                  </div>
+                </div>
+
+                {/* Quick presets */}
+                <div className="flex items-center gap-2 pt-1">
+                  {['200', '500', '1500', '3000', '5000'].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCustomCredits(preset)}
+                      className="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 transition"
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Live Calculated Price Breakdown */}
+                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
+                  <div>
+                    <span className="text-xs text-slate-400 font-semibold block">Total Payable Amount</span>
+                    <span className="text-[10px] text-slate-500">
+                      {customCreditsNum.toLocaleString()} leads × ₹1.50
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-emerald-400">
+                    ₹{customPriceInr.toLocaleString()}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2.5 bg-[#151c2c] p-4 rounded-2xl border border-slate-800 text-xs mb-6">
               <div className="flex items-center gap-2 text-slate-300">
                 <CheckCircle2 className="h-4 w-4 text-emerald-400 flex-shrink-0" />
-                <span>Zero blanks charged: only verified phone/email deducted</span>
+                <span>Zero duplicate charges: leads already in your account are skipped free</span>
               </div>
               <div className="flex items-center gap-2 text-slate-300">
                 <CheckCircle2 className="h-4 w-4 text-emerald-400 flex-shrink-0" />
@@ -616,14 +728,16 @@ export default function ClientDashboard() {
 
             <button
               disabled={isProcessingPayment}
-              onClick={() => handleInitiatePayment(selectedPlan)}
+              onClick={handleInitiatePayment}
               className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-xl shadow-blue-600/25 transition flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <CreditCard className="h-4 w-4" />
               <span>
                 {isProcessingPayment
                   ? 'Initiating Gateway...'
-                  : `Pay ₹${selectedPlan.priceInr.toLocaleString()} & Get ${selectedPlan.credits.toLocaleString()} Credits`}
+                  : isCustomMode
+                  ? `Pay ₹${customPriceInr.toLocaleString()} & Get ${customCreditsNum.toLocaleString()} Credits`
+                  : `Pay ₹${selectedPlan?.priceInr.toLocaleString()} & Get ${selectedPlan?.credits.toLocaleString()} Credits`}
               </span>
             </button>
           </div>
