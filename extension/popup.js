@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const cleanEmail = (email || '').trim().toLowerCase();
     if (!cleanEmail) {
       userEmailDisplay.innerText = 'Not Linked';
-      userEmailDisplay.style.color = '#94a3b8';
+      userEmailDisplay.style.color = '#64748B';
       changeAccountBtn.innerText = 'Link Account';
       unlinkedWarning.style.display = 'flex';
       creditsBadge.style.display = 'none';
@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         currentUserEmail = data.user.email;
         userCredits = data.user.creditsBalance ?? 0;
         userEmailDisplay.innerText = currentUserEmail;
-        userEmailDisplay.style.color = '#e2e8f0';
+        userEmailDisplay.style.color = '#0B132B';
         changeAccountBtn.innerText = 'Change';
         unlinkedWarning.style.display = 'none';
         creditsBadge.style.display = 'inline-flex';

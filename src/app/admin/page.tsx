@@ -7,21 +7,16 @@ import { useRouter } from 'next/navigation';
 import {
   Users,
   Coins,
-  ShieldCheck,
   Search,
   PlusCircle,
   RefreshCw,
   LogOut,
   CheckCircle2,
   XCircle,
-  Sparkles,
   IndianRupee,
-  Activity,
-  Layers,
-  ArrowUpRight,
-  TrendingUp,
   ChevronLeft,
   ChevronRight,
+  X,
 } from 'lucide-react';
 
 interface UserItem {
@@ -173,437 +168,500 @@ export default function SuperAdminDashboard() {
   const paginatedPurchases = filteredPurchases.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   return (
-    <div className="min-h-screen bg-[#07090e] text-slate-100 flex flex-col font-sans">
-      {/* Top Header */}
-      <header className="sticky top-0 z-40 bg-[#0f141f]/90 backdrop-blur-md border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+    <div className="min-h-screen bg-[#FAFBFD] text-[#0B132B] flex flex-col lg:flex-row">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
+        <div className="h-16 px-5 border-b border-slate-200 flex items-center justify-between">
+          <Link href="/admin">
             <Image
               src="/fulllogo.png"
               alt="MakeYourLeads"
-              width={180}
-              height={40}
-              className="h-8 w-auto object-contain"
+              width={150}
+              height={34}
+              className="h-7 w-auto object-contain"
               priority
             />
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/10 text-rose-400 border border-rose-500/30">
-              Admin Control Center
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={fetchAdminData}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition"
-              title="Refresh Data"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-blue-400' : ''}`} />
-            </button>
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition"
-              title="Logout"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
+          </Link>
+          <span className="font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+            ADMIN
+          </span>
         </div>
-      </header>
 
-      {/* Main Admin Content */}
-      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 flex-1 space-y-6">
-        {/* Financial & Platform KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Revenue */}
-          <div className="p-5 rounded-2xl bg-[#0f141f] border border-slate-800 relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Revenue Earned</span>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
-                <IndianRupee className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="text-3xl font-extrabold text-emerald-400 mt-2">
+        <nav className="flex-1 px-3 py-5 space-y-1">
+          <div className="px-3 pb-2 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+            Platform Monitor
+          </div>
+          <button
+            onClick={() => {
+              setActiveTab('CLIENTS');
+              setPage(1);
+            }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition ${
+              activeTab === 'CLIENTS'
+                ? 'bg-[#0B132B] text-white'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B132B]'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>Clients &amp; Credits</span>
+            <span className={`ml-auto font-mono text-[11px] ${activeTab === 'CLIENTS' ? 'text-slate-300' : 'text-slate-400'}`}>
+              {users.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab('FINANCE');
+              setPage(1);
+            }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition ${
+              activeTab === 'FINANCE'
+                ? 'bg-[#0B132B] text-white'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B132B]'
+            }`}
+          >
+            <IndianRupee className="h-4 w-4" />
+            <span>Transactions</span>
+            <span className={`ml-auto font-mono text-[11px] ${activeTab === 'FINANCE' ? 'text-slate-300' : 'text-slate-400'}`}>
+              {purchases.length}
+            </span>
+          </button>
+        </nav>
+
+        <div className="p-4 border-t border-slate-200 space-y-3">
+          <div className="p-3.5 rounded-lg bg-[#0B132B] text-white">
+            <div className="text-[11px] text-slate-300 mb-1">Total Platform Revenue</div>
+            <div className="font-mono text-xl font-bold text-emerald-400">
               ₹{totalRevenue.toLocaleString()}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
-              <TrendingUp className="h-3 w-3 text-emerald-400" />
-              <span>Razorpay direct checkout payments</span>
-            </div>
           </div>
 
-          {/* Total Client Accounts */}
-          <div className="p-5 rounded-2xl bg-[#0f141f] border border-slate-800">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Registered Clients</span>
-              <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400">
-                <Users className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="text-3xl font-extrabold text-white mt-2">
-              {users.filter((u) => u.role === 'CLIENT').length}
-            </div>
-            <div className="text-[11px] text-slate-500 mt-1">Active platform subscribers</div>
-          </div>
-
-          {/* Total Leads Scraped by Clients */}
-          <div className="p-5 rounded-2xl bg-[#0f141f] border border-slate-800">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Client Leads Scraped</span>
-              <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400">
-                <Layers className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="text-3xl font-extrabold text-purple-400 mt-2">
-              {totalLeads.toLocaleString()}
-            </div>
-            <div className="text-[11px] text-slate-500 mt-1">Total database verified records</div>
-          </div>
-
-          {/* Credits Consumed */}
-          <div className="p-5 rounded-2xl bg-[#0f141f] border border-slate-800">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Credits Consumed</span>
-              <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400">
-                <Activity className="h-5 w-5" />
-              </div>
-            </div>
-            <div className="text-3xl font-extrabold text-amber-400 mt-2">
-              {totalConsumed.toLocaleString()}
-            </div>
-            <div className="text-[11px] text-slate-500 mt-1">Deducted from scrapes & exports</div>
-          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full py-2 rounded-md border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-2"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign out</span>
+          </button>
         </div>
+      </aside>
 
-        {/* Tab Switcher & Search Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#0f141f] p-4 rounded-2xl border border-slate-800">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                setActiveTab('CLIENTS');
-                setPage(1);
-              }}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                activeTab === 'CLIENTS'
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
-                  : 'bg-[#151c2c] text-slate-400 hover:text-white'
-              }`}
-            >
-              <Users className="h-3.5 w-3.5" />
-              <span>Clients &amp; Credits ({users.length})</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveTab('FINANCE');
-                setPage(1);
-              }}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                activeTab === 'FINANCE'
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
-                  : 'bg-[#151c2c] text-slate-400 hover:text-white'
-              }`}
-            >
-              <IndianRupee className="h-3.5 w-3.5" />
-              <span>Payment Transactions ({purchases.length})</span>
-            </button>
-          </div>
-
-          <div className="relative sm:w-72">
-            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
-            <input
-              type="text"
-              placeholder={activeTab === 'CLIENTS' ? 'Search client name or email...' : 'Search client, email, or plan...'}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              className="w-full bg-[#151c2c] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-            />
-          </div>
+      {/* Mobile Top Header */}
+      <header className="lg:hidden sticky top-0 z-40 bg-white border-b border-slate-200 px-4 h-14 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Image src="/fulllogo.png" alt="MakeYourLeads" width={135} height={30} className="h-7 w-auto object-contain" priority />
+          <span className="font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+            ADMIN
+          </span>
         </div>
+        <button
+          onClick={handleLogout}
+          className="p-1.5 rounded border border-slate-200 text-slate-600"
+          title="Sign out"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+        </button>
+      </header>
 
-        {/* TAB 1: Clients & Credit Management Table */}
-        {activeTab === 'CLIENTS' && (
-          <div className="bg-[#0f141f] rounded-2xl border border-slate-800 overflow-hidden shadow-2xl">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#151c2c] text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
-                  <tr>
-                    <th className="py-3.5 px-4">Client Name & Email</th>
-                    <th className="py-3.5 px-4">Role</th>
-                    <th className="py-3.5 px-4">Credits Balance</th>
-                    <th className="py-3.5 px-4">Leads Extracted</th>
-                    <th className="py-3.5 px-4">Account Status</th>
-                    <th className="py-3.5 px-4">Signed Up</th>
-                    <th className="py-3.5 px-4 text-right">Admin Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {loading ? (
-                    <tr>
-                      <td colSpan={7} className="text-center py-12 text-slate-500">
-                        <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-blue-500" />
-                        Loading client accounts...
-                      </td>
-                    </tr>
-                  ) : filteredUsers.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="text-center py-12 text-slate-500">
-                        No clients found.
-                      </td>
-                    </tr>
-                  ) : (
-                    paginatedUsers.map((u) => (
-                      <tr key={u.id} className="hover:bg-slate-800/30 transition">
-                        <td className="py-3.5 px-4">
-                          <div className="font-bold text-white">{u.name}</div>
-                          <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          {u.role === 'SUPER_ADMIN' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                              SUPER ADMIN
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                              CLIENT
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5 font-bold font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
-                            <Coins className="h-3.5 w-3.5" />
-                            <span>{u.creditsBalance.toLocaleString()} Credits</span>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap font-bold text-slate-200">
-                          {u._count.leads.toLocaleString()} Leads
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          {u.isActive ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold text-[11px]">
-                              <CheckCircle2 className="h-3.5 w-3.5" /> Active
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-rose-400 font-semibold text-[11px]">
-                              <XCircle className="h-3.5 w-3.5" /> Suspended
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap text-slate-400">
-                          {new Date(u.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-2">
-                          {/* Grant Credits Button */}
-                          <button
-                            onClick={() => {
-                              setSelectedUser(u);
-                              setTopupSuccess('');
-                            }}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 font-bold transition border border-blue-500/30 text-xs"
-                          >
-                            <PlusCircle className="h-3.5 w-3.5" />
-                            <span>Grant Credits</span>
-                          </button>
+      {/* Main Content */}
+      <main className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+          {/* Header Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-extrabold text-[#0B132B]">
+                {activeTab === 'CLIENTS' ? 'Client Accounts & Credits' : 'Payment Transactions Ledger'}
+              </h1>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Super Admin overview — platform revenue, credit consumption, and account access
+              </p>
+            </div>
 
-                          {/* Toggle Account Status */}
-                          {u.role !== 'SUPER_ADMIN' && (
+            <div className="flex items-center gap-2">
+              <div className="flex lg:hidden rounded-md border border-slate-200 bg-white p-0.5">
+                <button
+                  onClick={() => {
+                    setActiveTab('CLIENTS');
+                    setPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded text-xs font-semibold ${
+                    activeTab === 'CLIENTS' ? 'bg-[#0B132B] text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Clients
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveTab('FINANCE');
+                    setPage(1);
+                  }}
+                  className={`px-3 py-1.5 rounded text-xs font-semibold ${
+                    activeTab === 'FINANCE' ? 'bg-[#0B132B] text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Finance
+                </button>
+              </div>
+
+              <button
+                onClick={fetchAdminData}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-blue-600' : ''}`} />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Unified Architectural 4-Cell KPI Strip */}
+          <div className="bg-white border border-slate-200 rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-slate-200">
+            <div className="p-4 sm:p-5">
+              <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-emerald-700">
+                Revenue Earned
+              </div>
+              <div className="font-mono text-2xl font-extrabold text-[#0B132B] mt-1">
+                ₹{totalRevenue.toLocaleString()}
+              </div>
+            </div>
+            <div className="p-4 sm:p-5">
+              <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                Registered Clients
+              </div>
+              <div className="font-mono text-2xl font-extrabold text-[#0B132B] mt-1">
+                {users.filter((u) => u.role !== 'SUPER_ADMIN').length}
+              </div>
+            </div>
+            <div className="p-4 sm:p-5">
+              <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-blue-700">
+                Total Leads Scraped
+              </div>
+              <div className="font-mono text-2xl font-extrabold text-[#0B132B] mt-1">
+                {totalLeads.toLocaleString()}
+              </div>
+            </div>
+            <div className="p-4 sm:p-5">
+              <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                Credits Consumed
+              </div>
+              <div className="font-mono text-2xl font-extrabold text-[#0B132B] mt-1">
+                {totalConsumed.toLocaleString()}
+              </div>
+            </div>
+          </div>
+
+          {/* Global Search Bar */}
+          <div className="bg-white border border-slate-200 rounded-lg p-3 flex items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                placeholder={activeTab === 'CLIENTS' ? 'Search client name or email...' : 'Search client, email, or plan...'}
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full bg-[#FAFBFD] border border-slate-200 rounded-md pl-9 pr-3 py-1.5 text-xs text-[#0B132B] placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white"
+              />
+            </div>
+            {search && (
+              <button
+                onClick={() => {
+                  setSearch('');
+                  setPage(1);
+                }}
+                className="text-xs text-slate-500 hover:text-[#0B132B] font-medium"
+              >
+                Clear search
+              </button>
+            )}
+          </div>
+
+          {/* TAB 1: Clients & Credit Management Table */}
+          {activeTab === 'CLIENTS' && (
+            <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#FAFBFD] text-slate-500 font-mono text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4 font-semibold">Client</th>
+                      <th className="py-3 px-4 font-semibold">Role</th>
+                      <th className="py-3 px-4 font-semibold">Credits Balance</th>
+                      <th className="py-3 px-4 font-semibold">Leads Extracted</th>
+                      <th className="py-3 px-4 font-semibold">Status</th>
+                      <th className="py-3 px-4 font-semibold">Signed Up</th>
+                      <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {loading ? (
+                      <tr>
+                        <td colSpan={7} className="text-center py-14 text-slate-500">
+                          <RefreshCw className="h-5 w-5 animate-spin mx-auto mb-2 text-blue-600" />
+                          Loading client accounts...
+                        </td>
+                      </tr>
+                    ) : paginatedUsers.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="text-center py-14 text-slate-500">
+                          No clients found.
+                        </td>
+                      </tr>
+                    ) : (
+                      paginatedUsers.map((u) => (
+                        <tr key={u.id} className="hover:bg-slate-50/80 transition">
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-[#0B132B]">{u.name}</div>
+                            <div className="text-[11px] text-slate-500 font-mono">{u.email}</div>
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            {u.role === 'SUPER_ADMIN' ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                ADMIN
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                CLIENT
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5 font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded">
+                              <Coins className="h-3 w-3" />
+                              <span>{u.creditsBalance.toLocaleString()}</span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap font-mono font-semibold text-[#0B132B]">
+                            {u._count.leads.toLocaleString()}
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            {u.isActive ? (
+                              <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px]">
+                                <CheckCircle2 className="h-3.5 w-3.5" /> Active
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-rose-700 font-semibold text-[11px]">
+                                <XCircle className="h-3.5 w-3.5" /> Suspended
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap font-mono text-slate-500">
+                            {new Date(u.createdAt).toLocaleDateString()}
+                          </td>
+                          <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                             <button
-                              onClick={() => handleToggleStatus(u)}
-                              className={`px-3 py-1.5 rounded-xl font-bold transition text-xs border ${
-                                u.isActive
-                                  ? 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/30'
-                                  : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                              }`}
+                              onClick={() => {
+                                setSelectedUser(u);
+                                setTopupSuccess('');
+                                setCreditAmount('700');
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold transition text-[11px]"
                             >
-                              {u.isActive ? 'Suspend' : 'Activate'}
+                              <PlusCircle className="h-3.5 w-3.5" />
+                              <span>Grant</span>
                             </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-            {/* Pagination Footer */}
-            <div className="px-4 py-3 bg-[#151c2c] border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-              <span>
-                Showing <span className="font-bold text-white">{paginatedUsers.length}</span> of{' '}
-                <span className="font-bold text-white">{filteredUsers.length}</span> clients (Page{' '}
-                <span className="font-bold text-white">{page}</span> of{' '}
-                <span className="font-bold text-white">{totalClientPages}</span>)
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  <span>Previous</span>
-                </button>
-                <span className="px-3 py-1 bg-slate-900 rounded-lg text-xs font-mono font-bold text-blue-400 border border-slate-800">
-                  {page} / {totalClientPages}
-                </span>
-                <button
-                  disabled={page >= totalClientPages}
-                  onClick={() => setPage((p) => Math.min(totalClientPages, p + 1))}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
-        {/* TAB 2: Financial Intelligence & Payment Transactions */}
-        {activeTab === 'FINANCE' && (
-          <div className="bg-[#0f141f] rounded-2xl border border-slate-800 overflow-hidden shadow-2xl">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#151c2c] text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
-                  <tr>
-                    <th className="py-3.5 px-4">Client</th>
-                    <th className="py-3.5 px-4">Amount Paid</th>
-                    <th className="py-3.5 px-4">Credits Added</th>
-                    <th className="py-3.5 px-4">Transaction Details</th>
-                    <th className="py-3.5 px-4 text-right">Payment Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {purchases.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="text-center py-12 text-slate-500">
-                        No Razorpay payment transactions yet. Once clients purchase credit packs, they appear here.
-                      </td>
-                    </tr>
-                  ) : (
-                    paginatedPurchases.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-800/30 transition">
-                        <td className="py-3.5 px-4">
-                          <div className="font-bold text-white">{p.user?.name || 'Client'}</div>
-                          <div className="text-[11px] text-slate-400 font-mono">{p.user?.email}</div>
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="font-extrabold text-emerald-400 text-sm">
-                            ₹{p.amountInr.toLocaleString()}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="font-bold font-mono text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-lg">
-                            +{p.amount.toLocaleString()} Leads
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-300">
-                          {p.description || 'Razorpay top-up'}
-                        </td>
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap text-slate-400 font-mono">
-                          {new Date(p.createdAt).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-            {/* Pagination Footer */}
-            <div className="px-4 py-3 bg-[#151c2c] border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-              <span>
-                Showing <span className="font-bold text-white">{paginatedUsers.length}</span> of{' '}
-                <span className="font-bold text-white">{filteredUsers.length}</span> clients (Page{' '}
-                <span className="font-bold text-white">{page}</span> of{' '}
-                <span className="font-bold text-white">{totalClientPages}</span>)
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  <span>Previous</span>
-                </button>
-                <span className="px-3 py-1 bg-slate-900 rounded-lg text-xs font-mono font-bold text-blue-400 border border-slate-800">
-                  {page} / {totalClientPages}
+                            {u.role !== 'SUPER_ADMIN' && (
+                              <button
+                                onClick={() => handleToggleStatus(u)}
+                                className={`px-2.5 py-1.5 rounded-md font-semibold transition text-[11px] border ${
+                                  u.isActive
+                                    ? 'bg-white hover:bg-rose-50 text-rose-700 border-rose-200'
+                                    : 'bg-white hover:bg-emerald-50 text-emerald-700 border-emerald-200'
+                                }`}
+                              >
+                                {u.isActive ? 'Suspend' : 'Activate'}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination Footer */}
+              <div className="px-4 py-3 bg-[#FAFBFD] border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                <span>
+                  Showing <span className="font-mono font-bold text-[#0B132B]">{paginatedUsers.length}</span> of{' '}
+                  <span className="font-mono font-bold text-[#0B132B]">{filteredUsers.length}</span> clients (Page{' '}
+                  <span className="font-mono font-bold text-[#0B132B]">{page}</span> of{' '}
+                  <span className="font-mono font-bold text-[#0B132B]">{totalClientPages}</span>)
                 </span>
-                <button
-                  disabled={page >= totalClientPages}
-                  onClick={() => setPage((p) => Math.min(totalClientPages, p + 1))}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-semibold flex items-center gap-1"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>Prev</span>
+                  </button>
+                  <span className="px-3 py-1.5 bg-white rounded-md font-mono font-bold text-[#0B132B] border border-slate-200">
+                    {page} / {totalClientPages}
+                  </span>
+                  <button
+                    disabled={page >= totalClientPages}
+                    onClick={() => setPage((p) => Math.min(totalClientPages, p + 1))}
+                    className="px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-semibold flex items-center gap-1"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+
+          {/* TAB 2: Financial Transactions Ledger */}
+          {activeTab === 'FINANCE' && (
+            <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#FAFBFD] text-slate-500 font-mono text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4 font-semibold">Client</th>
+                      <th className="py-3 px-4 font-semibold">Plan / Description</th>
+                      <th className="py-3 px-4 font-semibold">Credits Added</th>
+                      <th className="py-3 px-4 font-semibold">Revenue (INR)</th>
+                      <th className="py-3 px-4 font-semibold text-right">Date &amp; Time</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {paginatedPurchases.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="text-center py-14 text-slate-500">
+                          No Razorpay purchases recorded yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      paginatedPurchases.map((p) => (
+                        <tr key={p.id} className="hover:bg-slate-50/80 transition">
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-[#0B132B]">{p.user.name}</div>
+                            <div className="text-[11px] text-slate-500 font-mono">{p.user.email}</div>
+                          </td>
+                          <td className="py-3 px-4 text-slate-700">{p.description}</td>
+                          <td className="py-3 px-4 font-mono font-bold text-blue-700">
+                            +{p.amount.toLocaleString()}
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200">
+                              ₹{p.amountInr.toLocaleString()}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono text-slate-500">
+                            {new Date(p.createdAt).toLocaleString()}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination Footer */}
+              <div className="px-4 py-3 bg-[#FAFBFD] border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                <span>
+                  Showing <span className="font-mono font-bold text-[#0B132B]">{paginatedPurchases.length}</span> of{' '}
+                  <span className="font-mono font-bold text-[#0B132B]">{filteredPurchases.length}</span> transactions (Page{' '}
+                  <span className="font-mono font-bold text-[#0B132B]">{page}</span> of{' '}
+                  <span className="font-mono font-bold text-[#0B132B]">{totalFinancePages}</span>)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-semibold flex items-center gap-1"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>Prev</span>
+                  </button>
+                  <span className="px-3 py-1.5 bg-white rounded-md font-mono font-bold text-[#0B132B] border border-slate-200">
+                    {page} / {totalFinancePages}
+                  </span>
+                  <button
+                    disabled={page >= totalFinancePages}
+                    onClick={() => setPage((p) => Math.min(totalFinancePages, p + 1))}
+                    className="px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-semibold flex items-center gap-1"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </main>
 
       {/* Grant / Adjust Credits Modal */}
       {selectedUser && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0f141f] border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative">
-            <h2 className="text-lg font-bold text-white">Grant / Adjust Credits</h2>
-            <p className="text-xs text-slate-400 mt-1 mb-4">
-              Allocate credits directly to <span className="text-blue-400 font-bold">{selectedUser.name}</span> ({selectedUser.email}).
+        <div className="fixed inset-0 z-50 bg-[#0B132B]/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 shadow-xl relative">
+            <button
+              onClick={() => setSelectedUser(null)}
+              className="absolute top-4 right-4 p-1.5 rounded-md hover:bg-slate-100 text-slate-500"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <h2 className="font-display text-lg font-extrabold text-[#0B132B]">Grant / Adjust Credits</h2>
+            <p className="text-xs text-slate-500 mt-1 mb-4">
+              Allocate credits to <span className="text-blue-700 font-semibold">{selectedUser.name}</span> ({selectedUser.email}).
             </p>
 
-            <form onSubmit={handleAdjustCredits} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Credit Amount to Add (or enter negative to deduct)
-                </label>
-                <input
-                  type="number"
-                  value={creditAmount}
-                  onChange={(e) => setCreditAmount(e.target.value)}
-                  className="w-full bg-[#151c2c] border border-slate-800 rounded-xl px-4 py-2.5 text-white font-mono font-bold text-sm focus:outline-none focus:border-blue-500"
-                  required
-                />
+            {topupSuccess ? (
+              <div className="p-4 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-center font-semibold text-sm">
+                {topupSuccess}
               </div>
-
-              {/* Quick Amount Pills */}
-              <div className="flex items-center gap-2">
-                {['500', '700', '2500', '10000'].map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => setCreditAmount(amt)}
-                    className="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-bold transition"
-                  >
-                    +{amt}
-                  </button>
-                ))}
-              </div>
-
-              {topupSuccess && (
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold text-center">
-                  {topupSuccess}
+            ) : (
+              <form onSubmit={handleAdjustCredits} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Credits to Add (use negative to deduct)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={creditAmount}
+                    onChange={(e) => setCreditAmount(e.target.value.replace(/[^0-9-]/g, ''))}
+                    className="w-full bg-[#FAFBFD] border border-slate-300 rounded-md px-3.5 py-2.5 text-sm font-mono font-bold text-[#0B132B] focus:outline-none focus:border-blue-600 focus:bg-white"
+                  />
+                  <div className="flex items-center gap-2 mt-2">
+                    {[100, 700, 2500, 10000].map((val) => (
+                      <button
+                        type="button"
+                        key={val}
+                        onClick={() => setCreditAmount(val.toString())}
+                        className="flex-1 py-1.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-mono font-semibold text-slate-700 transition"
+                      >
+                        +{val}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              )}
 
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedUser(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={topupLoading}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition shadow-lg shadow-blue-600/25 disabled:opacity-50"
-                >
-                  {topupLoading ? 'Updating...' : 'Grant Credits Now'}
-                </button>
-              </div>
-            </form>
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUser(null)}
+                    className="px-4 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={topupLoading}
+                    className="px-5 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition"
+                  >
+                    {topupLoading ? 'Saving...' : 'Confirm Grant'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

@@ -6,37 +6,46 @@
   <title>MakeYourLeads Extractor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-dark: #07090e;
-      --card-bg: #0f141f;
-      --card-inner: #151c2c;
-      --border-color: #1e293b;
+      --bg-canvas: #fafbfd;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #0b132b;
+      --ink-secondary: #334155;
+      --ink-muted: #64748b;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
-      --primary-glow: rgba(37, 99, 235, 0.35);
-      --emerald: #10b981;
-      --emerald-bg: rgba(16, 185, 129, 0.12);
-      --red: #ef4444;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --danger: #dc2626;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     body {
-      width: 360px;
+      width: 368px;
       padding: 16px;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
+      background-color: var(--bg-canvas);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       overflow-x: hidden;
+      border-top: 3px solid var(--primary);
+    }
+
+    .font-display {
+      font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
     }
 
     /* Header */
@@ -44,8 +53,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
       margin-bottom: 14px;
     }
     .brand-wrap {
@@ -56,37 +65,45 @@
     .brand-icon {
       width: 32px;
       height: 32px;
-      border-radius: 8px;
+      border-radius: 6px;
       object-fit: contain;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 2px;
     }
     .brand-title {
-      font-size: 15px;
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 16px;
       font-weight: 800;
-      letter-spacing: -0.02em;
-      color: #ffffff;
+      letter-spacing: -0.025em;
+      color: var(--ink);
       line-height: 1.1;
     }
+    .brand-sub {
+      font-size: 10px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
     .brand-badge {
+      font-family: 'JetBrains Mono', monospace;
       font-size: 9px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      padding: 2px 6px;
+      padding: 3px 7px;
       border-radius: 4px;
-      background: rgba(37, 99, 235, 0.2);
-      color: #60a5fa;
-      border: 1px solid rgba(59, 130, 246, 0.3);
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
     }
 
     /* Account Card */
     .account-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
       margin-bottom: 12px;
-      position: relative;
     }
     .account-header {
       display: flex;
@@ -95,40 +112,41 @@
       margin-bottom: 8px;
     }
     .account-label {
-      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
       font-weight: 600;
-      color: var(--text-dim);
+      color: var(--ink-muted);
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
     }
     .btn-link {
       background: none;
       border: none;
-      color: #60a5fa;
+      color: var(--primary);
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      text-decoration: none;
-      transition: color 0.15s;
     }
     .btn-link:hover {
-      color: #93c5fd;
+      color: var(--primary-hover);
       text-decoration: underline;
     }
     .user-pill {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--card-inner);
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      border-radius: 8px;
+      gap: 8px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
       padding: 8px 10px;
     }
     .user-email {
-      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
       font-weight: 600;
-      color: #e2e8f0;
-      max-width: 190px;
+      color: var(--ink) !important;
+      max-width: 185px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -136,21 +154,23 @@
     .credit-badge {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
+      font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
       font-weight: 700;
       color: var(--emerald);
       background: var(--emerald-bg);
       padding: 3px 8px;
-      border-radius: 6px;
-      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: 4px;
+      border: 1px solid var(--emerald-border);
+      white-space: nowrap;
     }
 
     /* Account Link Form */
     .link-form {
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
       padding: 12px;
       margin-bottom: 12px;
       display: none;
@@ -158,7 +178,7 @@
     .link-form label {
       font-size: 11px;
       font-weight: 600;
-      color: var(--text-muted);
+      color: var(--ink-secondary);
       margin-bottom: 6px;
       display: block;
     }
@@ -169,44 +189,44 @@
     .input-text {
       flex: 1;
       padding: 8px 10px;
-      background: var(--card-inner);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      color: #fff;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      color: var(--ink);
       font-size: 12px;
+      font-weight: 500;
       outline: none;
-      transition: border-color 0.15s;
     }
     .input-text:focus {
       border-color: var(--primary);
+      background: var(--surface);
     }
     .btn-verify {
-      padding: 8px 14px;
-      background: var(--primary);
-      color: #fff;
+      padding: 8px 12px;
+      background: var(--ink);
+      color: #ffffff;
       border: none;
-      border-radius: 8px;
+      border-radius: 6px;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s;
     }
     .btn-verify:hover {
-      background: var(--primary-hover);
+      background: #1e293b;
     }
 
-    /* Warning & Notice banner */
+    /* Warning Banner */
     .alert-banner {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.25);
-      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
       padding: 8px 10px;
       font-size: 11px;
-      color: #fca5a5;
-      font-weight: 500;
+      color: #b91c1c;
+      font-weight: 600;
       margin-bottom: 12px;
     }
 
@@ -216,25 +236,25 @@
       align-items: center;
       gap: 8px;
       padding: 9px 12px;
-      border-radius: 10px;
+      border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
       margin-bottom: 14px;
     }
     .status-maps {
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      color: #34d399;
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      color: #047857;
     }
     .status-linkedin {
-      background: rgba(37, 99, 235, 0.12);
-      border: 1px solid rgba(59, 130, 246, 0.3);
-      color: #60a5fa;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
     }
     .status-inactive {
-      background: rgba(148, 163, 184, 0.08);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      color: var(--text-dim);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
     }
 
     /* Fields */
@@ -246,32 +266,33 @@
       justify-content: space-between;
       align-items: center;
       font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
+      font-weight: 700;
+      color: var(--ink-secondary);
       margin-bottom: 6px;
     }
     .field-input {
       width: 100%;
       padding: 9px 12px;
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      color: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
       outline: none;
-      transition: all 0.15s;
+      transition: border-color 0.15s;
     }
     .field-input:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-glow);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
     }
 
-    /* Primary Action Buttons */
+    /* Action Buttons */
     .btn-main {
       width: 100%;
-      padding: 11px 16px;
-      border-radius: 10px;
+      padding: 11px 14px;
+      border-radius: 6px;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
@@ -280,27 +301,23 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: all 0.2s;
+      transition: all 0.15s;
     }
     .btn-scrape {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      background: var(--primary);
       color: #ffffff;
-      box-shadow: 0 4px 14px var(--primary-glow);
     }
     .btn-scrape:hover:not(:disabled) {
-      background: linear-gradient(135deg, #1d4ed8, #1e40af);
-      transform: translateY(-1px);
+      background: var(--primary-hover);
     }
     .btn-scrape:disabled {
-      background: #1e293b;
+      background: #e2e8f0;
       color: #64748b;
       cursor: not-allowed;
-      box-shadow: none;
     }
     .btn-stop {
-      background: linear-gradient(135deg, #dc2626, #b91c1c);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.3);
+      background: var(--danger);
+      color: #ffffff;
     }
     .btn-stop:hover {
       background: #b91c1c;
@@ -308,11 +325,11 @@
 
     /* Live Progress Card */
     .progress-box {
-      margin-top: 14px;
+      margin-top: 12px;
       padding: 12px;
-      background: var(--card-bg);
-      border-radius: 10px;
-      border: 1px solid var(--border-color);
+      background: var(--surface);
+      border-radius: 8px;
+      border: 1px solid var(--border);
       display: none;
     }
     .progress-top {
@@ -322,18 +339,20 @@
       margin-bottom: 6px;
     }
     .progress-count {
+      font-family: 'JetBrains Mono', monospace;
       font-size: 12px;
       font-weight: 700;
-      color: #e2e8f0;
+      color: var(--ink);
     }
     .progress-indicator {
+      font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
       color: var(--emerald);
-      font-weight: 600;
+      font-weight: 700;
     }
     .progress-detail {
-      font-size: 10px;
-      color: var(--text-dim);
+      font-size: 11px;
+      color: var(--ink-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -343,67 +362,40 @@
     .results-box {
       margin-top: 14px;
       padding: 14px;
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
       display: none;
-      animation: fadeIn 0.25s ease-out;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
     }
     .results-title {
-      font-size: 13px;
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 14px;
       font-weight: 800;
       color: var(--emerald);
       margin-bottom: 4px;
     }
     .results-desc {
       font-size: 11px;
-      color: var(--text-muted);
+      color: var(--ink-muted);
       margin-bottom: 12px;
     }
     .btn-action-sync {
-      background: linear-gradient(135deg, #059669, #10b981);
-      color: #fff;
+      background: var(--emerald);
+      color: #ffffff;
       margin-bottom: 8px;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
     }
     .btn-action-sync:hover:not(:disabled) {
-      background: linear-gradient(135deg, #047857, #059669);
+      background: #047857;
     }
     .btn-action-direct {
-      background: var(--card-inner);
-      color: #e2e8f0;
-      border: 1px solid var(--border-color);
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
     }
     .btn-action-direct:hover:not(:disabled) {
-      background: #1e293b;
-      color: #fff;
+      background: var(--surface-muted);
     }
 
-    /* Advanced Settings Accordion */
-    .settings-toggle {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 4px;
-      margin-top: 12px;
-      font-size: 10px;
-      color: var(--text-dim);
-      cursor: pointer;
-      user-select: none;
-    }
-    .settings-toggle:hover {
-      color: var(--text-muted);
-    }
-    .settings-panel {
-      display: none;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border-color);
-    }
     /* Custom In-App Modal Dialog */
     .custom-modal-overlay {
       position: fixed;
@@ -411,37 +403,37 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(4px);
+      background: rgba(11, 19, 43, 0.55);
+      backdrop-filter: blur(3px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
       z-index: 999;
-      animation: fadeIn 0.15s ease-out;
     }
     .custom-modal-card {
-      background: #0f141f;
-      border: 1px solid #1e293b;
-      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
       padding: 18px 16px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 10px 25px rgba(11, 19, 43, 0.15);
     }
     .modal-icon {
-      font-size: 28px;
+      font-size: 26px;
       margin-bottom: 8px;
     }
     .modal-title {
-      font-size: 14px;
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 15px;
       font-weight: 800;
-      color: #fff;
+      color: var(--ink);
       margin-bottom: 6px;
     }
     .modal-body {
       font-size: 11px;
-      color: #94a3b8;
+      color: var(--ink-secondary);
       line-height: 1.5;
       margin-bottom: 14px;
       white-space: pre-line;
@@ -449,17 +441,16 @@
     .modal-btn {
       width: 100%;
       padding: 9px;
-      border-radius: 8px;
-      background: #2563eb;
-      color: #fff;
-      font-weight: 700;
+      border-radius: 6px;
+      background: var(--ink);
+      color: #ffffff;
+      font-weight: 600;
       font-size: 12px;
       border: none;
       cursor: pointer;
-      transition: background 0.15s;
     }
     .modal-btn:hover {
-      background: #1d4ed8;
+      background: #1e293b;
     }
   </style>
 </head>
@@ -470,10 +461,10 @@
       <img src="icon48.png" alt="MakeYourLeads" class="brand-icon">
       <div>
         <div class="brand-title">MakeYourLeads</div>
-        <div style="font-size: 10px; color: var(--text-muted);">Lead Extractor Engine</div>
+        <div class="brand-sub">Lead Extractor Engine</div>
       </div>
     </div>
-    <span class="brand-badge">Pro Extractor</span>
+    <span class="brand-badge">Pro</span>
   </div>
 
   <!-- Mandatory Account Alert -->
@@ -502,7 +493,7 @@
     <label for="userEmailInput">Enter Your MakeYourLeads Account Email</label>
     <div class="input-row">
       <input type="email" id="userEmailInput" placeholder="name@company.com" class="input-text">
-      <button id="saveAccountBtn" class="btn-verify">Link & Verify</button>
+      <button id="saveAccountBtn" class="btn-verify">Link &amp; Verify</button>
     </div>
   </div>
 
@@ -528,7 +519,7 @@
 
   <button id="stopBtn" class="btn-main btn-stop" style="display: none; margin-top: 10px;">
     <span>🛑</span>
-    <span>Stop & Save Extracted Leads</span>
+    <span>Stop &amp; Save Extracted Leads</span>
   </button>
 
   <!-- Live Progress Box -->
@@ -547,9 +538,9 @@
 
     <button id="syncAndDownloadBtn" class="btn-main btn-action-sync">
       <span>☁️</span>
-      <span>Save to Dashboard & Download CSV</span>
+      <span>Save to Dashboard &amp; Download CSV</span>
     </button>
-    
+
     <button id="directDownloadBtn" class="btn-main btn-action-direct">
       <span>📥</span>
       <span>Download Direct CSV (Credit Only)</span>
@@ -558,7 +549,7 @@
 
   <input type="hidden" id="serverUrl" value="https://makeyourleads-ten.vercel.app">
 
-  <!-- In-App Notification Modal (Replaces ugly browser alert) -->
+  <!-- In-App Notification Modal -->
   <div id="customModal" class="custom-modal-overlay">
     <div class="custom-modal-card">
       <div id="modalIcon" class="modal-icon">🎉</div>

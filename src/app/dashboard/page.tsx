@@ -6,18 +6,14 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   Download,
-  Filter,
   Search,
   RefreshCw,
   LogOut,
-  Sparkles,
   ExternalLink,
   ChevronLeft,
   ChevronRight,
   Database,
   Star,
-  Check,
-  ShieldCheck,
   CreditCard,
   Zap,
   CheckCircle2,
@@ -25,6 +21,7 @@ import {
   Calculator,
   Calendar,
   Receipt,
+  Puzzle,
 } from 'lucide-react';
 import { CREDIT_PLANS, CreditPlan } from '@/lib/creditPlans';
 
@@ -70,12 +67,12 @@ export default function ClientDashboard() {
 
   // Top Up & Razorpay state
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<CreditPlan | null>(CREDIT_PLANS[0]); // Default 700 pack
+  const [selectedPlan, setSelectedPlan] = useState<CreditPlan | null>(CREDIT_PLANS[0]);
   const [isCustomMode, setIsCustomMode] = useState(false);
   const [customCredits, setCustomCredits] = useState('1000');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
-  // Modern Dialog Notification State (Replaces ugly browser alert)
+  // Modern Dialog Notification State
   const [feedbackModal, setFeedbackModal] = useState<{
     isOpen: boolean;
     type: 'success' | 'error' | 'info';
@@ -89,12 +86,7 @@ export default function ClientDashboard() {
   });
 
   const showFeedback = (title: string, message: string, type: 'success' | 'error' | 'info' = 'info') => {
-    setFeedbackModal({
-      isOpen: true,
-      type,
-      title,
-      message,
-    });
+    setFeedbackModal({ isOpen: true, type, title, message });
   };
 
   // Column selection for export
@@ -148,7 +140,6 @@ export default function ClientDashboard() {
     }
   };
 
-  // 50 Leads per page with server-side search & date-range pagination
   const fetchLeads = async (
     targetPage = page,
     src = sourceFilter,
@@ -204,11 +195,9 @@ export default function ClientDashboard() {
     router.push('/login');
   };
 
-  // Calculate Custom Price @ ₹1.5 per lead
   const customCreditsNum = parseInt(customCredits, 10) || 0;
   const customPriceInr = Math.round(customCreditsNum * 1.5);
 
-  // Razorpay Checkout Handler (Supports both pre-built packs and custom credit top-up)
   const handleInitiatePayment = async () => {
     if (!window.Razorpay) {
       showFeedback('Gateway Loading', 'Razorpay payment gateway is loading. Please try again in a few seconds.', 'info');
@@ -267,6 +256,7 @@ export default function ClientDashboard() {
               setStats((prev) => ({ ...prev, creditsBalance: verifyData.creditsBalance }));
               setIsTopUpOpen(false);
               fetchSession();
+              if (activeTab === 'PAYMENTS') fetchPayments();
               showFeedback('Top-Up Successful! 🎉', verifyData.message, 'success');
             } else {
               showFeedback('Verification Notice', verifyData.error || 'Payment signature could not be verified.', 'error');
@@ -305,19 +295,17 @@ export default function ClientDashboard() {
       const res = await fetch(url);
       const data = await res.json();
       if (!data.success || !data.leads || data.leads.length === 0) {
-        alert('No leads available to export with current filters.');
+        showFeedback('No Data to Export', 'No leads match your selected filters and date range.', 'info');
         return;
       }
 
       const allFetchedLeads: Lead[] = data.leads;
 
-      // Header row
       const headers = selectedColumns.map((colKey) => {
         const found = availableColumns.find((c) => c.key === colKey);
         return `"${found ? found.label : colKey}"`;
       });
 
-      // Data rows
       const rows = allFetchedLeads.map((lead: any) => {
         return selectedColumns
           .map((colKey) => {
@@ -349,113 +337,226 @@ export default function ClientDashboard() {
       URL.revokeObjectURL(urlBlob);
       setIsExportModalOpen(false);
     } catch (err: any) {
-      alert(`Export error: ${err.message}`);
+      showFeedback('Export Failed', err.message || 'Could not export CSV.', 'error');
     }
   };
 
+  const liveCredits = stats.creditsBalance ?? user?.creditsBalance ?? 0;
+
   return (
-    <div className="min-h-screen bg-[#07090e] text-slate-100 flex flex-col font-sans">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-40 bg-[#0f141f]/90 backdrop-blur-md border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link href="/dashboard" className="flex items-center gap-2">
-              <Image
-                src="/fulllogo.png"
-                alt="MakeYourLeads"
-                width={180}
-                height={40}
-                className="h-8 w-auto object-contain"
-                priority
-              />
-            </Link>
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold">
-              <span className="text-slate-400">Sync Email:</span>
-              <span className="text-blue-400 font-mono">{user?.email}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Live Credit Balance Badge with Top Up Button */}
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-bold">
-              <Sparkles className="h-4 w-4" />
-              <span>{(stats.creditsBalance ?? user?.creditsBalance ?? 0).toLocaleString()} Credits</span>
-            </div>
-
-            <button
-              onClick={() => setIsTopUpOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-600/25 transition"
-            >
-              <Zap className="h-3.5 w-3.5 fill-current" />
-              <span>Top Up</span>
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition"
-              title="Logout"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 flex-1 space-y-6">
-        {/* Stats Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-[#0f141f] border border-slate-800/80">
-            <span className="text-xs text-slate-400 font-semibold block uppercase tracking-wider">Total Unique Leads</span>
-            <div className="text-3xl font-extrabold text-white mt-1">{stats.totalLeads.toLocaleString()}</div>
-          </div>
-          <div className="p-5 rounded-2xl bg-[#0f141f] border border-slate-800/80">
-            <span className="text-xs text-slate-400 font-semibold block uppercase tracking-wider">📍 Google Maps Leads</span>
-            <div className="text-3xl font-extrabold text-emerald-400 mt-1">{stats.mapsLeads.toLocaleString()}</div>
-          </div>
-          <div className="p-5 rounded-2xl bg-[#0f141f] border border-slate-800/80">
-            <span className="text-xs text-slate-400 font-semibold block uppercase tracking-wider">💼 LinkedIn Decision Makers</span>
-            <div className="text-3xl font-extrabold text-blue-400 mt-1">{stats.linkedinLeads.toLocaleString()}</div>
-          </div>
+    <div className="min-h-screen bg-[#FAFBFD] text-[#0B132B] flex flex-col lg:flex-row">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
+        <div className="h-16 px-5 border-b border-slate-200 flex items-center">
+          <Link href="/dashboard">
+            <Image
+              src="/fulllogo.png"
+              alt="MakeYourLeads"
+              width={165}
+              height={36}
+              className="h-8 w-auto object-contain"
+              priority
+            />
+          </Link>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="flex items-center gap-2 border-b border-slate-800/80 pb-3">
+        <nav className="flex-1 px-3 py-5 space-y-1">
+          <div className="px-3 pb-2 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+            Workspace
+          </div>
           <button
             onClick={() => setActiveTab('LEADS')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition ${
               activeTab === 'LEADS'
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
-                : 'bg-[#0f141f] text-slate-400 hover:text-white border border-slate-800'
+                ? 'bg-[#0B132B] text-white'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B132B]'
             }`}
           >
-            <Database className="h-3.5 w-3.5" />
+            <Database className="h-4 w-4" />
             <span>Leads CRM</span>
+            <span className={`ml-auto font-mono text-[11px] ${activeTab === 'LEADS' ? 'text-slate-300' : 'text-slate-400'}`}>
+              {stats.totalLeads.toLocaleString()}
+            </span>
           </button>
+
           <button
             onClick={() => {
               setActiveTab('PAYMENTS');
               fetchPayments();
             }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold transition ${
               activeTab === 'PAYMENTS'
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
-                : 'bg-[#0f141f] text-slate-400 hover:text-white border border-slate-800'
+                ? 'bg-[#0B132B] text-white'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B132B]'
             }`}
           >
-            <Receipt className="h-3.5 w-3.5" />
+            <Receipt className="h-4 w-4" />
             <span>Payments &amp; Top-Ups</span>
           </button>
-        </div>
 
-        {activeTab === 'LEADS' ? (
-          <>
-            {/* Filter & Actions Bar */}
-            <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-[#0f141f] p-4 rounded-2xl border border-slate-800">
-              <div className="flex items-center gap-2 flex-wrap">
-                {/* Channel Filter */}
-                <div className="flex items-center gap-1.5 bg-[#151c2c] border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
-                  <span className="text-slate-400 font-semibold">Source:</span>
+          <div className="pt-4 px-3 pb-2 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+            Chrome Extension
+          </div>
+          <a
+            href="/makeyourleads-extension.zip"
+            download
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-[#0B132B] transition"
+          >
+            <Puzzle className="h-4 w-4 text-emerald-600" />
+            <span>Download Extension</span>
+          </a>
+        </nav>
+
+        {/* Bottom Credit Wallet & Account */}
+        <div className="p-4 border-t border-slate-200 space-y-3">
+          <div className="p-3.5 rounded-lg bg-[#0B132B] text-white">
+            <div className="flex items-center justify-between text-[11px] text-slate-300 mb-1">
+              <span>Available Credits</span>
+              <span className="font-mono text-emerald-400 font-semibold">ACTIVE</span>
+            </div>
+            <div className="font-mono text-2xl font-bold tracking-tight">
+              {liveCredits.toLocaleString()}
+            </div>
+            <button
+              onClick={() => setIsTopUpOpen(true)}
+              className="mt-3 w-full py-2 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5"
+            >
+              <Zap className="h-3.5 w-3.5 fill-current" />
+              <span>Top Up Credits</span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold text-[#0B132B] truncate">{user?.name || 'Account'}</div>
+              <div className="text-[10px] font-mono text-slate-500 truncate" title={user?.email}>
+                {user?.email}
+              </div>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="p-1.5 rounded-md border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-[#0B132B] transition"
+              title="Sign out"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile Top Header */}
+      <header className="lg:hidden sticky top-0 z-40 bg-white border-b border-slate-200 px-4 h-14 flex items-center justify-between">
+        <Link href="/dashboard">
+          <Image src="/fulllogo.png" alt="MakeYourLeads" width={140} height={32} className="h-7 w-auto object-contain" priority />
+        </Link>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
+            {liveCredits.toLocaleString()} cr
+          </span>
+          <button
+            onClick={() => setIsTopUpOpen(true)}
+            className="px-2.5 py-1 rounded bg-blue-600 text-white text-xs font-semibold"
+          >
+            Top Up
+          </button>
+          <button
+            onClick={handleLogout}
+            className="p-1.5 rounded border border-slate-200 text-slate-600"
+            title="Sign out"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+          {/* Page Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-extrabold text-[#0B132B]">
+                {activeTab === 'LEADS' ? 'Leads CRM' : 'Payments & Credit Top-Ups'}
+              </h1>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Sync Email: <span className="font-mono font-semibold text-blue-700">{user?.email}</span>
+              </p>
+            </div>
+
+            {/* Mobile Tab Switcher + Desktop Quick Export */}
+            <div className="flex items-center gap-2">
+              <div className="flex lg:hidden rounded-md border border-slate-200 bg-white p-0.5">
+                <button
+                  onClick={() => setActiveTab('LEADS')}
+                  className={`px-3 py-1.5 rounded text-xs font-semibold ${
+                    activeTab === 'LEADS' ? 'bg-[#0B132B] text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Leads
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveTab('PAYMENTS');
+                    fetchPayments();
+                  }}
+                  className={`px-3 py-1.5 rounded text-xs font-semibold ${
+                    activeTab === 'PAYMENTS' ? 'bg-[#0B132B] text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Payments
+                </button>
+              </div>
+
+              {activeTab === 'LEADS' && (
+                <button
+                  onClick={() => {
+                    setExportStartDate(startDate);
+                    setExportEndDate(endDate);
+                    setIsExportModalOpen(true);
+                  }}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export CSV</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Unified Architectural Metric Strip */}
+          <div className="bg-white border border-slate-200 rounded-lg grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+            <div className="p-4 sm:p-5">
+              <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                Total Unique Leads
+              </div>
+              <div className="font-mono text-2xl font-extrabold text-[#0B132B] mt-1">
+                {stats.totalLeads.toLocaleString()}
+              </div>
+            </div>
+            <div className="p-4 sm:p-5">
+              <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                Google Maps Leads
+              </div>
+              <div className="font-mono text-2xl font-extrabold text-emerald-700 mt-1">
+                {stats.mapsLeads.toLocaleString()}
+              </div>
+            </div>
+            <div className="p-4 sm:p-5">
+              <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500">
+                LinkedIn Decision Makers
+              </div>
+              <div className="font-mono text-2xl font-extrabold text-blue-700 mt-1">
+                {stats.linkedinLeads.toLocaleString()}
+              </div>
+            </div>
+          </div>
+
+          {activeTab === 'LEADS' ? (
+            <>
+              {/* Crisp Toolbar */}
+              <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-center gap-2.5">
+                <div className="flex items-center gap-1.5 bg-[#FAFBFD] border border-slate-200 px-3 py-1.5 rounded-md text-xs">
+                  <span className="text-slate-500 font-medium">Channel:</span>
                   <select
                     value={sourceFilter}
                     onChange={(e) => {
@@ -464,32 +565,30 @@ export default function ClientDashboard() {
                       setPage(1);
                       fetchLeads(1, s, searchQuery, startDate, endDate);
                     }}
-                    className="bg-transparent text-white font-bold focus:outline-none cursor-pointer"
+                    className="bg-transparent text-[#0B132B] font-semibold focus:outline-none cursor-pointer"
                   >
-                    <option value="ALL">🌐 All Channels</option>
-                    <option value="GOOGLE_MAPS">📍 Google Maps</option>
-                    <option value="LINKEDIN">💼 LinkedIn</option>
+                    <option value="ALL">All Sources</option>
+                    <option value="GOOGLE_MAPS">Google Maps</option>
+                    <option value="LINKEDIN">LinkedIn</option>
                   </select>
                 </div>
 
-                {/* Live Global Search with Instant Pagination Sync */}
-                <div className="relative flex-1 sm:w-56">
-                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
                   <input
                     type="text"
-                    placeholder="Search across all leads..."
+                    placeholder="Search name, phone, email, or query..."
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
                       setPage(1);
                       fetchLeads(1, sourceFilter, e.target.value, startDate, endDate);
                     }}
-                    className="w-full bg-[#151c2c] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[#FAFBFD] border border-slate-200 rounded-md pl-9 pr-3 py-1.5 text-xs text-[#0B132B] placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white"
                   />
                 </div>
 
-                {/* Date Range Filter */}
-                <div className="flex items-center gap-1.5 bg-[#151c2c] border border-slate-800 px-2.5 py-1 rounded-xl text-xs">
+                <div className="flex items-center gap-1.5 bg-[#FAFBFD] border border-slate-200 px-2.5 py-1 rounded-md text-xs">
                   <Calendar className="h-3.5 w-3.5 text-slate-400" />
                   <input
                     type="date"
@@ -499,10 +598,10 @@ export default function ClientDashboard() {
                       setPage(1);
                       fetchLeads(1, sourceFilter, searchQuery, e.target.value, endDate);
                     }}
-                    className="bg-transparent text-white text-[11px] focus:outline-none [color-scheme:dark]"
+                    className="bg-transparent text-[#0B132B] text-[11px] font-mono focus:outline-none [color-scheme:light]"
                     title="From Date"
                   />
-                  <span className="text-slate-500">to</span>
+                  <span className="text-slate-400">→</span>
                   <input
                     type="date"
                     value={endDate}
@@ -511,7 +610,7 @@ export default function ClientDashboard() {
                       setPage(1);
                       fetchLeads(1, sourceFilter, searchQuery, startDate, e.target.value);
                     }}
-                    className="bg-transparent text-white text-[11px] focus:outline-none [color-scheme:dark]"
+                    className="bg-transparent text-[#0B132B] text-[11px] font-mono focus:outline-none [color-scheme:light]"
                     title="To Date"
                   />
                   {(startDate || endDate) && (
@@ -522,7 +621,7 @@ export default function ClientDashboard() {
                         setPage(1);
                         fetchLeads(1, sourceFilter, searchQuery, '', '');
                       }}
-                      className="text-slate-400 hover:text-white ml-1"
+                      className="text-slate-400 hover:text-[#0B132B] ml-1"
                       title="Clear dates"
                     >
                       <X className="h-3 w-3" />
@@ -532,287 +631,272 @@ export default function ClientDashboard() {
 
                 <button
                   onClick={() => fetchLeads(page, sourceFilter, searchQuery, startDate, endDate)}
-                  className="p-2 rounded-xl bg-[#151c2c] border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition"
+                  className="p-2 rounded-md border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-[#0B132B] transition"
                   title="Refresh leads"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-blue-400' : ''}`} />
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-blue-600' : ''}`} />
                 </button>
               </div>
 
-              {/* Export Action */}
-              <button
-                onClick={() => {
-                  setExportStartDate(startDate);
-                  setExportEndDate(endDate);
-                  setIsExportModalOpen(true);
-                }}
-                className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Export to CSV / Excel</span>
-              </button>
-            </div>
+              {/* High-Density CRM Table */}
+              <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#FAFBFD] text-slate-500 font-mono text-[11px] uppercase tracking-wider border-b border-slate-200">
+                      <tr>
+                        <th className="py-3 px-4 font-semibold">Source</th>
+                        <th className="py-3 px-4 font-semibold">Contact / Business</th>
+                        <th className="py-3 px-4 font-semibold">Phone / WhatsApp</th>
+                        <th className="py-3 px-4 font-semibold">Email</th>
+                        <th className="py-3 px-4 font-semibold">Search Query</th>
+                        <th className="py-3 px-4 font-semibold">Rating</th>
+                        <th className="py-3 px-4 font-semibold text-right">Link</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {loading ? (
+                        <tr>
+                          <td colSpan={7} className="text-center py-14 text-slate-500">
+                            <RefreshCw className="h-5 w-5 animate-spin mx-auto mb-2 text-blue-600" />
+                            Loading verified leads...
+                          </td>
+                        </tr>
+                      ) : leads.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="text-center py-16 text-slate-500">
+                            <Database className="h-7 w-7 mx-auto mb-2 text-slate-300" />
+                            No leads match your current filters.
+                          </td>
+                        </tr>
+                      ) : (
+                        leads.map((lead) => (
+                          <tr key={lead.id} className="hover:bg-slate-50/80 transition">
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              {lead.source === 'GOOGLE_MAPS' ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  MAPS
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                  LINKEDIN
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="font-semibold text-[#0B132B] max-w-[220px] truncate">{lead.name}</div>
+                              {lead.address && (
+                                <div className="text-[11px] text-slate-500 truncate max-w-[240px]">{lead.address}</div>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              {lead.formattedPhone || lead.phoneNumber ? (
+                                <a
+                                  href={`https://wa.me/${(lead.formattedPhone || lead.phoneNumber || '').replace(/[^\d]/g, '')}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="font-mono text-emerald-700 font-semibold hover:underline"
+                                >
+                                  {lead.formattedPhone || lead.phoneNumber}
+                                </a>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              {lead.email ? (
+                                <a href={`mailto:${lead.email}`} className="text-blue-700 hover:underline font-medium">
+                                  {lead.email}
+                                </a>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4">
+                              <span className="text-slate-600 truncate block max-w-[160px]">{lead.searchQuery || '—'}</span>
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              {lead.googleRating ? (
+                                <div className="inline-flex items-center gap-1 font-mono font-semibold text-amber-600">
+                                  <Star className="h-3 w-3 fill-current" />
+                                  <span>{lead.googleRating}</span>
+                                </div>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                              {lead.websiteUrl ? (
+                                <a
+                                  href={lead.websiteUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-medium transition"
+                                >
+                                  <span>Site</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              ) : lead.linkedinUrl ? (
+                                <a
+                                  href={lead.linkedinUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-medium transition"
+                                >
+                                  <span>Profile</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
 
-        {/* Leads Table */}
-        <div className="bg-[#0f141f] rounded-2xl border border-slate-800 overflow-hidden shadow-2xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#151c2c] text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
-                <tr>
-                  <th className="py-3.5 px-4">Channel</th>
-                  <th className="py-3.5 px-4">Contact / Name</th>
-                  <th className="py-3.5 px-4">Phone / WhatsApp</th>
-                  <th className="py-3.5 px-4">Email</th>
-                  <th className="py-3.5 px-4">Target Query</th>
-                  <th className="py-3.5 px-4">Rating / Reviews</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {loading ? (
-                  <tr>
-                    <td colSpan={7} className="text-center py-12 text-slate-500">
-                      <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-blue-500" />
-                      Loading verified leads...
-                    </td>
-                  </tr>
-                ) : leads.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="text-center py-16 text-slate-500">
-                      <Database className="h-8 w-8 mx-auto mb-2 text-slate-600" />
-                      No leads found matching your search. Start extracting with the MakeYourLeads extension!
-                    </td>
-                  </tr>
-                ) : (
-                  leads.map((lead) => (
-                    <tr key={lead.id} className="hover:bg-slate-800/30 transition">
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {lead.source === 'GOOGLE_MAPS' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            📍 Maps
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                            💼 LinkedIn
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-100 max-w-[200px] truncate">{lead.name}</div>
-                        {lead.address && (
-                          <div className="text-[11px] text-slate-500 truncate max-w-[220px]">{lead.address}</div>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {lead.formattedPhone || lead.phoneNumber ? (
-                          <a
-                            href={`https://wa.me/${(lead.formattedPhone || lead.phoneNumber || '').replace(/[^\d]/g, '')}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="font-mono text-emerald-400 hover:text-emerald-300 font-bold hover:underline"
-                          >
-                            {lead.formattedPhone || lead.phoneNumber}
-                          </a>
-                        ) : (
-                          <span className="text-slate-600 italic">No phone</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {lead.email ? (
-                          <a href={`mailto:${lead.email}`} className="text-blue-400 hover:underline">
-                            {lead.email}
-                          </a>
-                        ) : (
-                          <span className="text-slate-600 italic">No email</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className="text-slate-400 truncate block max-w-[150px]">{lead.searchQuery || '—'}</span>
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {lead.googleRating ? (
-                          <div className="flex items-center gap-1 font-bold text-amber-400">
-                            <Star className="h-3.5 w-3.5 fill-current" />
-                            <span>{lead.googleRating}</span>
-                          </div>
-                        ) : (
-                          <span className="text-slate-600">—</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        {lead.websiteUrl ? (
-                          <a
-                            href={lead.websiteUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
-                          >
-                            <span>Site</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        ) : lead.linkedinUrl ? (
-                          <a
-                            href={lead.linkedinUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 transition"
-                          >
-                            <span>Profile</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        ) : (
-                          <span className="text-slate-600">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination Controls - 50 items per page */}
-          <div className="p-4 bg-[#151c2c] border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <span className="text-xs text-slate-400">
-              Showing <span className="font-bold text-white">{leads.length}</span> of{' '}
-              <span className="font-bold text-white">{totalFilteredLeads.toLocaleString()}</span> leads (Page{' '}
-              <span className="font-bold text-white">{page}</span> of{' '}
-              <span className="font-bold text-white">{totalPages}</span>)
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                disabled={page <= 1}
-                onClick={() => {
-                  const p = Math.max(1, page - 1);
-                  setPage(p);
-                  fetchLeads(p);
-                }}
-                className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                <span>Previous</span>
-              </button>
-
-              <span className="px-3 py-1 bg-slate-900 rounded-lg text-xs font-mono font-bold text-blue-400 border border-slate-800">
-                {page} / {totalPages}
-              </span>
-
-              <button
-                disabled={page >= totalPages}
-                onClick={() => {
-                  const p = Math.min(totalPages, page + 1);
-                  setPage(p);
-                  fetchLeads(p);
-                }}
-                className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
-              >
-                <span>Next</span>
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-          </>
-        ) : (
-          /* Payments & Top-Ups History Tab */
-          <div className="bg-[#0f141f] rounded-2xl border border-slate-800 overflow-hidden shadow-2xl">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold text-white">Payment &amp; Credit Top-Up History</h2>
-                <p className="text-xs text-slate-400">All Razorpay purchases and admin credit grants for your account</p>
+                {/* Pagination Bar */}
+                <div className="px-4 py-3 bg-[#FAFBFD] border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+                  <span>
+                    Showing <span className="font-mono font-bold text-[#0B132B]">{leads.length}</span> of{' '}
+                    <span className="font-mono font-bold text-[#0B132B]">{totalFilteredLeads.toLocaleString()}</span> leads
+                    (Page <span className="font-mono font-bold text-[#0B132B]">{page}</span> of{' '}
+                    <span className="font-mono font-bold text-[#0B132B]">{totalPages}</span>)
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      disabled={page <= 1}
+                      onClick={() => {
+                        const p = Math.max(1, page - 1);
+                        setPage(p);
+                        fetchLeads(p);
+                      }}
+                      className="px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-semibold flex items-center gap-1"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <span>Prev</span>
+                    </button>
+                    <span className="px-3 py-1.5 bg-white rounded-md font-mono font-bold text-[#0B132B] border border-slate-200">
+                      {page} / {totalPages}
+                    </span>
+                    <button
+                      disabled={page >= totalPages}
+                      onClick={() => {
+                        const p = Math.min(totalPages, page + 1);
+                        setPage(p);
+                        fetchLeads(p);
+                      }}
+                      className="px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-semibold flex items-center gap-1"
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
               </div>
-              <button
-                onClick={fetchPayments}
-                className="p-2 rounded-xl bg-[#151c2c] border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition"
-                title="Refresh payments"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${loadingPayments ? 'animate-spin text-blue-400' : ''}`} />
-              </button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#151c2c] text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
-                  <tr>
-                    <th className="py-3.5 px-4">Date &amp; Time</th>
-                    <th className="py-3.5 px-4">Type</th>
-                    <th className="py-3.5 px-4">Description</th>
-                    <th className="py-3.5 px-4 text-right">Credits Added</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {loadingPayments ? (
+            </>
+          ) : (
+            /* Payments & Top-Ups History Tab */
+            <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+              <div className="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-bold text-[#0B132B]">Credit Purchases &amp; Grants</h2>
+                  <p className="text-xs text-slate-500">Ledger of all Razorpay top-ups and account credit allocations</p>
+                </div>
+                <button
+                  onClick={fetchPayments}
+                  className="p-2 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-500 hover:text-[#0B132B] transition"
+                  title="Refresh payments"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loadingPayments ? 'animate-spin text-blue-600' : ''}`} />
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#FAFBFD] text-slate-500 font-mono text-[11px] uppercase tracking-wider border-b border-slate-200">
                     <tr>
-                      <td colSpan={4} className="py-16 text-center text-slate-500">
-                        Loading payment history...
-                      </td>
+                      <th className="py-3 px-4 font-semibold">Date &amp; Time</th>
+                      <th className="py-3 px-4 font-semibold">Type</th>
+                      <th className="py-3 px-4 font-semibold">Description</th>
+                      <th className="py-3 px-4 font-semibold text-right">Credits Added</th>
                     </tr>
-                  ) : payments.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="py-16 text-center text-slate-500">
-                        No payments or credit top-ups found yet. Click <strong>Top Up</strong> to purchase credits.
-                      </td>
-                    </tr>
-                  ) : (
-                    payments.map((tx) => (
-                      <tr key={tx.id} className="hover:bg-[#151c2c]/60 transition">
-                        <td className="py-3.5 px-4 text-slate-300 font-mono">
-                          {new Date(tx.createdAt).toLocaleString()}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                              tx.type === 'CREDIT_PURCHASE'
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                            }`}
-                          >
-                            {tx.type === 'CREDIT_PURCHASE' ? '💳 Razorpay Purchase' : '🎁 Admin Grant'}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-300">{tx.description}</td>
-                        <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-400">
-                          +{tx.amount.toLocaleString()} Credits
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {loadingPayments ? (
+                      <tr>
+                        <td colSpan={4} className="py-14 text-center text-slate-500">
+                          Loading payment history...
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : payments.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="py-14 text-center text-slate-500">
+                          No payments recorded yet. Click <strong>Top Up Credits</strong> to add credits.
+                        </td>
+                      </tr>
+                    ) : (
+                      payments.map((tx) => (
+                        <tr key={tx.id} className="hover:bg-slate-50/80 transition">
+                          <td className="py-3 px-4 text-slate-600 font-mono whitespace-nowrap">
+                            {new Date(tx.createdAt).toLocaleString()}
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-semibold ${
+                                tx.type === 'CREDIT_PURCHASE'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-blue-50 text-blue-700 border border-blue-200'
+                              }`}
+                            >
+                              {tx.type === 'CREDIT_PURCHASE' ? 'RAZORPAY' : 'ADMIN GRANT'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-slate-700">{tx.description}</td>
+                          <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700 whitespace-nowrap">
+                            +{tx.amount.toLocaleString()}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </main>
 
-      {/* Razorpay Credit Top Up Modal (With Pre-built Packs + Custom Lead Calculator) */}
+      {/* Razorpay Top-Up Modal */}
       {isTopUpOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0f141f] border border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#0B132B]/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-lg max-w-2xl w-full p-6 shadow-xl relative">
             <button
               onClick={() => setIsTopUpOpen(false)}
-              className="absolute right-4 top-4 text-slate-400 hover:text-white p-1 rounded-lg"
+              className="absolute top-4 right-4 p-1.5 rounded-md hover:bg-slate-100 text-slate-500"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </button>
 
-            <div className="text-center mb-6">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 inline-block mb-2">
+            <div className="mb-5">
+              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-600 mb-1">
                 Instant Credit Top-Up
-              </span>
-              <h2 className="text-xl font-extrabold text-white">Power Your Pipeline with Verified Leads</h2>
-              <p className="text-xs text-slate-400 mt-1">
-                1 Credit = 1 Full Verified Contact with Phone or Email. Credits never expire.
+              </div>
+              <h2 className="font-display text-xl font-extrabold text-[#0B132B]">
+                Add Verified Lead Credits
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                1 Credit = 1 Verified Contact with Phone or Email. Credits never expire.
               </p>
             </div>
 
-            {/* Mode Switcher: Prebuilt Packs vs Custom Calculator */}
-            <div className="flex rounded-xl bg-[#151c2c] p-1 border border-slate-800 mb-5">
+            {/* Mode Switcher */}
+            <div className="flex rounded-md bg-slate-100 p-1 border border-slate-200 mb-5">
               <button
                 type="button"
                 onClick={() => setIsCustomMode(false)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
-                  !isCustomMode
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
+                className={`flex-1 py-2 text-xs font-semibold rounded transition ${
+                  !isCustomMode ? 'bg-white text-[#0B132B] shadow-sm' : 'text-slate-600 hover:text-[#0B132B]'
                 }`}
               >
                 Standard Packs
@@ -820,56 +904,54 @@ export default function ClientDashboard() {
               <button
                 type="button"
                 onClick={() => setIsCustomMode(true)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 ${
-                  isCustomMode
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
+                className={`flex-1 py-2 text-xs font-semibold rounded transition flex items-center justify-center gap-1.5 ${
+                  isCustomMode ? 'bg-white text-[#0B132B] shadow-sm' : 'text-slate-600 hover:text-[#0B132B]'
                 }`}
               >
                 <Calculator className="h-3.5 w-3.5" />
-                <span>Custom Amount (₹1.5 / Lead)</span>
+                <span>Custom Amount (₹1.50 / Lead)</span>
               </button>
             </div>
 
             {!isCustomMode ? (
-              /* Pre-built Packs */
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 {CREDIT_PLANS.map((plan) => (
                   <div
                     key={plan.id}
                     onClick={() => setSelectedPlan(plan)}
-                    className={`cursor-pointer rounded-2xl p-4 border transition relative ${
+                    className={`cursor-pointer rounded-lg p-4 border transition relative ${
                       selectedPlan?.id === plan.id
-                        ? 'bg-blue-600/10 border-blue-500 shadow-lg shadow-blue-500/10'
-                        : 'bg-[#151c2c] border-slate-800 hover:border-slate-700'
+                        ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-600'
+                        : 'bg-[#FAFBFD] border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     {plan.popular && (
-                      <span className="absolute -top-2.5 right-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full shadow">
-                        Most Popular
+                      <span className="absolute -top-2.5 right-3 bg-blue-600 text-white font-mono text-[9px] font-bold uppercase px-2 py-0.5 rounded">
+                        Popular
                       </span>
                     )}
-                    <div className="text-xs font-bold text-slate-300">{plan.name}</div>
-                    <div className="text-xl font-extrabold text-white mt-2">
+                    <div className="text-xs font-bold text-[#0B132B]">{plan.name}</div>
+                    <div className="font-mono text-xl font-extrabold text-[#0B132B] mt-2">
                       {plan.credits.toLocaleString()}{' '}
-                      <span className="text-[11px] font-normal text-slate-400">Leads</span>
+                      <span className="text-[11px] font-sans font-normal text-slate-500">Leads</span>
                     </div>
-                    <div className="text-base font-extrabold text-emerald-400 mt-1">₹{plan.priceInr.toLocaleString()}</div>
-                    <div className="text-[10px] text-slate-400 mt-2 bg-slate-900/60 rounded px-2 py-0.5 inline-block">
+                    <div className="font-mono text-base font-bold text-emerald-700 mt-1">
+                      ₹{plan.priceInr.toLocaleString()}
+                    </div>
+                    <div className="font-mono text-[10px] text-slate-500 mt-2 bg-white border border-slate-200 rounded px-2 py-0.5 inline-block">
                       {plan.badge}
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              /* Custom Lead Calculator (@ ₹1.5 per lead) */
-              <div className="bg-[#151c2c] p-5 rounded-2xl border border-slate-800 mb-6 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="bg-[#FAFBFD] p-5 rounded-lg border border-slate-200 mb-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-white mb-1">
-                      Enter How Many Leads / Credits You Want:
+                    <label className="block text-xs font-bold text-[#0B132B] mb-0.5">
+                      Number of Leads / Credits
                     </label>
-                    <span className="text-[11px] text-slate-400">Custom rate: ₹1.50 per lead</span>
+                    <span className="text-[11px] text-slate-500">Custom rate: ₹1.50 per lead (Min 100)</span>
                   </div>
                   <div className="w-full sm:w-44">
                     <input
@@ -878,59 +960,53 @@ export default function ClientDashboard() {
                       value={customCredits}
                       onChange={(e) => setCustomCredits(e.target.value.replace(/\D/g, ''))}
                       placeholder="e.g. 1000"
-                      className="w-full bg-[#0f141f] border border-blue-500/40 rounded-xl px-3 py-2 text-base font-mono font-bold text-white focus:outline-none focus:border-blue-500 text-right"
+                      className="w-full bg-white border border-slate-300 rounded-md px-3 py-2 text-base font-mono font-bold text-[#0B132B] focus:outline-none focus:border-blue-600 text-right"
                     />
                   </div>
                 </div>
 
-                {/* Quick presets */}
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex items-center gap-2">
                   {['200', '500', '1500', '3000', '5000'].map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       onClick={() => setCustomCredits(preset)}
-                      className="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 transition"
+                      className="flex-1 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-100 font-mono text-[11px] font-semibold text-slate-700 transition"
                     >
                       {preset}
                     </button>
                   ))}
                 </div>
 
-                {/* Live Calculated Price Breakdown */}
-                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
+                <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
                   <div>
-                    <span className="text-xs text-slate-400 font-semibold block">Total Payable Amount</span>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-xs text-slate-600 font-semibold block">Total Payable</span>
+                    <span className="font-mono text-[11px] text-slate-500">
                       {customCreditsNum.toLocaleString()} leads × ₹1.50
                     </span>
                   </div>
-                  <div className="text-2xl font-extrabold text-emerald-400">
+                  <div className="font-mono text-2xl font-extrabold text-emerald-700">
                     ₹{customPriceInr.toLocaleString()}
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="space-y-2.5 bg-[#151c2c] p-4 rounded-2xl border border-slate-800 text-xs mb-6">
-              <div className="flex items-center gap-2 text-slate-300">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 flex-shrink-0" />
-                <span>Zero duplicate charges: leads already in your account are skipped free</span>
+            <div className="space-y-2 bg-[#FAFBFD] p-3.5 rounded-lg border border-slate-200 text-xs mb-5 text-slate-600">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0" />
+                <span>Zero duplicate charges: already-saved leads are bypassed free</span>
               </div>
-              <div className="flex items-center gap-2 text-slate-300">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 flex-shrink-0" />
-                <span>Supports UPI, GooglePay, PhonePe, Cards, NetBanking</span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-300">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 flex-shrink-0" />
-                <span>Instant balance sync to your MakeYourLeads Chrome Extension</span>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0" />
+                <span>Supports UPI, GooglePay, PhonePe, Cards &amp; NetBanking</span>
               </div>
             </div>
 
             <button
               disabled={isProcessingPayment}
               onClick={handleInitiatePayment}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-xl shadow-blue-600/25 transition flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-3 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <CreditCard className="h-4 w-4" />
               <span>
@@ -945,54 +1021,54 @@ export default function ClientDashboard() {
         </div>
       )}
 
-      {/* Safe Excel Column Selection Modal */}
+      {/* Export Modal */}
       {isExportModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0f141f] border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl">
-            <h2 className="text-lg font-bold text-white mb-1">Export Leads to CSV / Excel</h2>
-            <p className="text-xs text-slate-400 mb-4">
-              Exports currently filtered leads ({sourceFilter === 'ALL' ? 'All Channels' : sourceFilter}
-              {searchQuery ? `, matching "${searchQuery}"` : ''}). Phone numbers are automatically formula-escaped.
+        <div className="fixed inset-0 z-50 bg-[#0B132B]/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-lg max-w-lg w-full p-6 shadow-xl">
+            <h2 className="font-display text-lg font-extrabold text-[#0B132B] mb-1">Export Leads to CSV / Excel</h2>
+            <p className="text-xs text-slate-500 mb-4">
+              Exports currently filtered leads ({sourceFilter === 'ALL' ? 'All Sources' : sourceFilter}
+              {searchQuery ? `, matching "${searchQuery}"` : ''}). Phone numbers are formula-escaped automatically.
             </p>
 
             {/* Export Date Range */}
-            <div className="bg-[#151c2c] border border-slate-800 rounded-2xl p-3 mb-4">
-              <div className="text-[11px] font-bold text-slate-300 mb-2 flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-blue-400" />
+            <div className="bg-[#FAFBFD] border border-slate-200 rounded-md p-3 mb-4">
+              <div className="text-[11px] font-bold text-[#0B132B] mb-2 flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-blue-600" />
                 <span>Date Range (Optional)</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[10px] text-slate-400 mb-1">From Date</label>
+                  <label className="block text-[10px] text-slate-500 mb-1">From Date</label>
                   <input
                     type="date"
                     value={exportStartDate}
                     onChange={(e) => setExportStartDate(e.target.value)}
-                    className="w-full bg-[#0f141f] border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
+                    className="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-xs font-mono text-[#0B132B] focus:outline-none focus:border-blue-600 [color-scheme:light]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-slate-400 mb-1">To Date</label>
+                  <label className="block text-[10px] text-slate-500 mb-1">To Date</label>
                   <input
                     type="date"
                     value={exportEndDate}
                     onChange={(e) => setExportEndDate(e.target.value)}
-                    className="w-full bg-[#0f141f] border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
+                    className="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-xs font-mono text-[#0B132B] focus:outline-none focus:border-blue-600 [color-scheme:light]"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 max-h-60 overflow-y-auto mb-6 pr-1">
+            <div className="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto mb-6 pr-1">
               {availableColumns.map((col) => {
                 const checked = selectedColumns.includes(col.key);
                 return (
                   <label
                     key={col.key}
-                    className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs cursor-pointer transition ${
+                    className={`flex items-center gap-2 p-2.5 rounded-md border text-xs cursor-pointer transition ${
                       checked
-                        ? 'bg-blue-600/10 border-blue-500 text-white'
-                        : 'bg-[#151c2c] border-slate-800 text-slate-400'
+                        ? 'bg-blue-50 border-blue-600 text-[#0B132B] font-semibold'
+                        : 'bg-[#FAFBFD] border-slate-200 text-slate-600'
                     }`}
                   >
                     <input
@@ -1005,7 +1081,7 @@ export default function ClientDashboard() {
                           setSelectedColumns([...selectedColumns, col.key]);
                         }
                       }}
-                      className="rounded bg-slate-900 border-slate-700 text-blue-600 focus:ring-0"
+                      className="rounded border-slate-300 text-blue-600 focus:ring-0"
                     />
                     <span className="truncate">{col.label}</span>
                   </label>
@@ -1013,16 +1089,16 @@ export default function ClientDashboard() {
               })}
             </div>
 
-            <div className="flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-2.5">
               <button
                 onClick={() => setIsExportModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition"
+                className="px-4 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
               >
                 Cancel
               </button>
               <button
                 onClick={exportFilteredLeads}
-                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/20"
+                className="px-5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1.5"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Download Spreadsheet</span>
@@ -1032,29 +1108,27 @@ export default function ClientDashboard() {
         </div>
       )}
 
-      {/* Modern In-App Notification Modal (Replaces ugly browser alert) */}
+      {/* In-App Notification Modal */}
       {feedbackModal.isOpen && (
-        <div className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-[#0f141f] border border-slate-800/90 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500" />
-            
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-4 bg-slate-800/80 border border-slate-700/50 text-2xl shadow-inner">
+        <div className="fixed inset-0 z-[60] bg-[#0B132B]/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-lg max-w-sm w-full p-6 shadow-xl text-center relative overflow-hidden">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-lg mb-4 bg-slate-100 border border-slate-200 text-xl">
               {feedbackModal.type === 'success' ? '🎉' : feedbackModal.type === 'error' ? '⚠️' : 'ℹ️'}
             </div>
 
-            <h3 className="text-lg font-extrabold text-white mb-2 tracking-tight">
+            <h3 className="font-display text-lg font-extrabold text-[#0B132B] mb-1.5">
               {feedbackModal.title}
             </h3>
 
-            <p className="text-xs text-slate-400 mb-6 leading-relaxed">
+            <p className="text-xs text-slate-600 mb-5 leading-relaxed">
               {feedbackModal.message}
             </p>
 
             <button
               onClick={() => setFeedbackModal((prev) => ({ ...prev, isOpen: false }))}
-              className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/30 transition active:scale-[0.98]"
+              className="w-full py-2.5 rounded-md bg-[#0B132B] hover:bg-slate-800 text-white font-semibold text-xs transition"
             >
-              Great, Continue
+              Continue
             </button>
           </div>
         </div>
