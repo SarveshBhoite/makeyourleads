@@ -23,6 +23,8 @@ import {
   CheckCircle2,
   X,
   Calculator,
+  Calendar,
+  Receipt,
 } from 'lucide-react';
 import { CREDIT_PLANS, CreditPlan } from '@/lib/creditPlans';
 
@@ -54,6 +56,13 @@ export default function ClientDashboard() {
   const [loading, setLoading] = useState(true);
   const [sourceFilter, setSourceFilter] = useState<'ALL' | 'GOOGLE_MAPS' | 'LINKEDIN'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [exportStartDate, setExportStartDate] = useState('');
+  const [exportEndDate, setExportEndDate] = useState('');
+  const [activeTab, setActiveTab] = useState<'LEADS' | 'PAYMENTS'>('LEADS');
+  const [payments, setPayments] = useState<Array<{ id: string; amount: number; type: string; description: string; createdAt: string }>>([]);
+  const [loadingPayments, setLoadingPayments] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalFilteredLeads, setTotalFilteredLeads] = useState(0);
@@ -139,13 +148,21 @@ export default function ClientDashboard() {
     }
   };
 
-  // 50 Leads per page with server-side search pagination
-  const fetchLeads = async (targetPage = page, src = sourceFilter, query = searchQuery) => {
+  // 50 Leads per page with server-side search & date-range pagination
+  const fetchLeads = async (
+    targetPage = page,
+    src = sourceFilter,
+    query = searchQuery,
+    sDate = startDate,
+    eDate = endDate
+  ) => {
     setLoading(true);
     try {
       let url = `/api/leads?page=${targetPage}&limit=50`;
       if (src !== 'ALL') url += `&source=${src}`;
       if (query) url += `&query=${encodeURIComponent(query)}`;
+      if (sDate) url += `&startDate=${encodeURIComponent(sDate)}`;
+      if (eDate) url += `&endDate=${encodeURIComponent(eDate)}`;
 
       const res = await fetch(url);
       const data = await res.json();
@@ -159,6 +176,21 @@ export default function ClientDashboard() {
       console.error(e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchPayments = async () => {
+    setLoadingPayments(true);
+    try {
+      const res = await fetch('/api/payments/history');
+      const data = await res.json();
+      if (data.success) {
+        setPayments(data.transactions || []);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoadingPayments(false);
     }
   };
 
@@ -267,6 +299,8 @@ export default function ClientDashboard() {
       let url = `/api/leads?all=true`;
       if (sourceFilter !== 'ALL') url += `&source=${sourceFilter}`;
       if (searchQuery) url += `&query=${encodeURIComponent(searchQuery)}`;
+      if (exportStartDate) url += `&startDate=${encodeURIComponent(exportStartDate)}`;
+      if (exportEndDate) url += `&endDate=${encodeURIComponent(exportEndDate)}`;
 
       const res = await fetch(url);
       const data = await res.json();
@@ -385,62 +419,139 @@ export default function ClientDashboard() {
           </div>
         </div>
 
-        {/* Filter & Actions Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#0f141f] p-4 rounded-2xl border border-slate-800">
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Channel Filter */}
-            <div className="flex items-center gap-1.5 bg-[#151c2c] border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
-              <span className="text-slate-400 font-semibold">Source:</span>
-              <select
-                value={sourceFilter}
-                onChange={(e) => {
-                  const s = e.target.value as any;
-                  setSourceFilter(s);
-                  setPage(1);
-                  fetchLeads(1, s, searchQuery);
-                }}
-                className="bg-transparent text-white font-bold focus:outline-none cursor-pointer"
-              >
-                <option value="ALL">🌐 All Channels</option>
-                <option value="GOOGLE_MAPS">📍 Google Maps</option>
-                <option value="LINKEDIN">💼 LinkedIn</option>
-              </select>
-            </div>
-
-            {/* Live Global Search with Instant Pagination Sync */}
-            <div className="relative flex-1 sm:w-64">
-              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
-              <input
-                type="text"
-                placeholder="Search across all leads..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setPage(1);
-                  fetchLeads(1, sourceFilter, e.target.value);
-                }}
-                className="w-full bg-[#151c2c] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-              />
-            </div>
-
-            <button
-              onClick={() => fetchLeads(page, sourceFilter, searchQuery)}
-              className="p-2 rounded-xl bg-[#151c2c] border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition"
-              title="Refresh leads"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-blue-400' : ''}`} />
-            </button>
-          </div>
-
-          {/* Export Action */}
+        {/* Tab Switcher */}
+        <div className="flex items-center gap-2 border-b border-slate-800/80 pb-3">
           <button
-            onClick={() => setIsExportModalOpen(true)}
-            className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition"
+            onClick={() => setActiveTab('LEADS')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+              activeTab === 'LEADS'
+                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
+                : 'bg-[#0f141f] text-slate-400 hover:text-white border border-slate-800'
+            }`}
           >
-            <Download className="h-3.5 w-3.5" />
-            <span>Export to CSV / Excel</span>
+            <Database className="h-3.5 w-3.5" />
+            <span>Leads CRM</span>
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab('PAYMENTS');
+              fetchPayments();
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+              activeTab === 'PAYMENTS'
+                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
+                : 'bg-[#0f141f] text-slate-400 hover:text-white border border-slate-800'
+            }`}
+          >
+            <Receipt className="h-3.5 w-3.5" />
+            <span>Payments &amp; Top-Ups</span>
           </button>
         </div>
+
+        {activeTab === 'LEADS' ? (
+          <>
+            {/* Filter & Actions Bar */}
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-[#0f141f] p-4 rounded-2xl border border-slate-800">
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Channel Filter */}
+                <div className="flex items-center gap-1.5 bg-[#151c2c] border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
+                  <span className="text-slate-400 font-semibold">Source:</span>
+                  <select
+                    value={sourceFilter}
+                    onChange={(e) => {
+                      const s = e.target.value as any;
+                      setSourceFilter(s);
+                      setPage(1);
+                      fetchLeads(1, s, searchQuery, startDate, endDate);
+                    }}
+                    className="bg-transparent text-white font-bold focus:outline-none cursor-pointer"
+                  >
+                    <option value="ALL">🌐 All Channels</option>
+                    <option value="GOOGLE_MAPS">📍 Google Maps</option>
+                    <option value="LINKEDIN">💼 LinkedIn</option>
+                  </select>
+                </div>
+
+                {/* Live Global Search with Instant Pagination Sync */}
+                <div className="relative flex-1 sm:w-56">
+                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
+                  <input
+                    type="text"
+                    placeholder="Search across all leads..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setPage(1);
+                      fetchLeads(1, sourceFilter, e.target.value, startDate, endDate);
+                    }}
+                    className="w-full bg-[#151c2c] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                {/* Date Range Filter */}
+                <div className="flex items-center gap-1.5 bg-[#151c2c] border border-slate-800 px-2.5 py-1 rounded-xl text-xs">
+                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => {
+                      setStartDate(e.target.value);
+                      setPage(1);
+                      fetchLeads(1, sourceFilter, searchQuery, e.target.value, endDate);
+                    }}
+                    className="bg-transparent text-white text-[11px] focus:outline-none [color-scheme:dark]"
+                    title="From Date"
+                  />
+                  <span className="text-slate-500">to</span>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => {
+                      setEndDate(e.target.value);
+                      setPage(1);
+                      fetchLeads(1, sourceFilter, searchQuery, startDate, e.target.value);
+                    }}
+                    className="bg-transparent text-white text-[11px] focus:outline-none [color-scheme:dark]"
+                    title="To Date"
+                  />
+                  {(startDate || endDate) && (
+                    <button
+                      onClick={() => {
+                        setStartDate('');
+                        setEndDate('');
+                        setPage(1);
+                        fetchLeads(1, sourceFilter, searchQuery, '', '');
+                      }}
+                      className="text-slate-400 hover:text-white ml-1"
+                      title="Clear dates"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => fetchLeads(page, sourceFilter, searchQuery, startDate, endDate)}
+                  className="p-2 rounded-xl bg-[#151c2c] border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition"
+                  title="Refresh leads"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-blue-400' : ''}`} />
+                </button>
+              </div>
+
+              {/* Export Action */}
+              <button
+                onClick={() => {
+                  setExportStartDate(startDate);
+                  setExportEndDate(endDate);
+                  setIsExportModalOpen(true);
+                }}
+                className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Export to CSV / Excel</span>
+              </button>
+            </div>
 
         {/* Leads Table */}
         <div className="bg-[#0f141f] rounded-2xl border border-slate-800 overflow-hidden shadow-2xl">
@@ -601,6 +712,75 @@ export default function ClientDashboard() {
             </div>
           </div>
         </div>
+          </>
+        ) : (
+          /* Payments & Top-Ups History Tab */
+          <div className="bg-[#0f141f] rounded-2xl border border-slate-800 overflow-hidden shadow-2xl">
+            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-white">Payment &amp; Credit Top-Up History</h2>
+                <p className="text-xs text-slate-400">All Razorpay purchases and admin credit grants for your account</p>
+              </div>
+              <button
+                onClick={fetchPayments}
+                className="p-2 rounded-xl bg-[#151c2c] border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition"
+                title="Refresh payments"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingPayments ? 'animate-spin text-blue-400' : ''}`} />
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#151c2c] text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
+                  <tr>
+                    <th className="py-3.5 px-4">Date &amp; Time</th>
+                    <th className="py-3.5 px-4">Type</th>
+                    <th className="py-3.5 px-4">Description</th>
+                    <th className="py-3.5 px-4 text-right">Credits Added</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {loadingPayments ? (
+                    <tr>
+                      <td colSpan={4} className="py-16 text-center text-slate-500">
+                        Loading payment history...
+                      </td>
+                    </tr>
+                  ) : payments.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-16 text-center text-slate-500">
+                        No payments or credit top-ups found yet. Click <strong>Top Up</strong> to purchase credits.
+                      </td>
+                    </tr>
+                  ) : (
+                    payments.map((tx) => (
+                      <tr key={tx.id} className="hover:bg-[#151c2c]/60 transition">
+                        <td className="py-3.5 px-4 text-slate-300 font-mono">
+                          {new Date(tx.createdAt).toLocaleString()}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                              tx.type === 'CREDIT_PURCHASE'
+                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                            }`}
+                          >
+                            {tx.type === 'CREDIT_PURCHASE' ? '💳 Razorpay Purchase' : '🎁 Admin Grant'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-300">{tx.description}</td>
+                        <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-400">
+                          +{tx.amount.toLocaleString()} Credits
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Razorpay Credit Top Up Modal (With Pre-built Packs + Custom Lead Calculator) */}
@@ -771,8 +951,37 @@ export default function ClientDashboard() {
           <div className="bg-[#0f141f] border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl">
             <h2 className="text-lg font-bold text-white mb-1">Export Leads to CSV / Excel</h2>
             <p className="text-xs text-slate-400 mb-4">
-              Select which fields to include in your spreadsheet. Phone numbers are automatically formula-escaped to prevent scientific notation truncation.
+              Exports currently filtered leads ({sourceFilter === 'ALL' ? 'All Channels' : sourceFilter}
+              {searchQuery ? `, matching "${searchQuery}"` : ''}). Phone numbers are automatically formula-escaped.
             </p>
+
+            {/* Export Date Range */}
+            <div className="bg-[#151c2c] border border-slate-800 rounded-2xl p-3 mb-4">
+              <div className="text-[11px] font-bold text-slate-300 mb-2 flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-blue-400" />
+                <span>Date Range (Optional)</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] text-slate-400 mb-1">From Date</label>
+                  <input
+                    type="date"
+                    value={exportStartDate}
+                    onChange={(e) => setExportStartDate(e.target.value)}
+                    className="w-full bg-[#0f141f] border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-400 mb-1">To Date</label>
+                  <input
+                    type="date"
+                    value={exportEndDate}
+                    onChange={(e) => setExportEndDate(e.target.value)}
+                    className="w-full bg-[#0f141f] border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
+                  />
+                </div>
+              </div>
+            </div>
 
             <div className="grid grid-cols-2 gap-2.5 max-h-60 overflow-y-auto mb-6 pr-1">
               {availableColumns.map((col) => {

@@ -12,6 +12,8 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const source = searchParams.get('source');
     const query = searchParams.get('query');
+    const startDate = searchParams.get('startDate');
+    const endDate = searchParams.get('endDate');
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '50', 10);
     const isAll = searchParams.get('all') === 'true';
@@ -30,6 +32,16 @@ export async function GET(req: Request) {
 
     if (source && source !== 'ALL') {
       where.source = source;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) {
+        where.createdAt.gte = new Date(`${startDate}T00:00:00.000Z`);
+      }
+      if (endDate) {
+        where.createdAt.lte = new Date(`${endDate}T23:59:59.999Z`);
+      }
     }
 
     if (query) {
