@@ -66,6 +66,28 @@ export default function ClientDashboard() {
   const [customCredits, setCustomCredits] = useState('1000');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
+  // Modern Dialog Notification State (Replaces ugly browser alert)
+  const [feedbackModal, setFeedbackModal] = useState<{
+    isOpen: boolean;
+    type: 'success' | 'error' | 'info';
+    title: string;
+    message: string;
+  }>({
+    isOpen: false,
+    type: 'info',
+    title: '',
+    message: '',
+  });
+
+  const showFeedback = (title: string, message: string, type: 'success' | 'error' | 'info' = 'info') => {
+    setFeedbackModal({
+      isOpen: true,
+      type,
+      title,
+      message,
+    });
+  };
+
   // Column selection for export
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [selectedColumns, setSelectedColumns] = useState<string[]>([
@@ -157,12 +179,12 @@ export default function ClientDashboard() {
   // Razorpay Checkout Handler (Supports both pre-built packs and custom credit top-up)
   const handleInitiatePayment = async () => {
     if (!window.Razorpay) {
-      alert('Razorpay payment gateway is loading. Please try again in a few seconds.');
+      showFeedback('Gateway Loading', 'Razorpay payment gateway is loading. Please try again in a few seconds.', 'info');
       return;
     }
 
     if (isCustomMode && customCreditsNum < 100) {
-      alert('Please enter at least 100 credits for custom top-up.');
+      showFeedback('Minimum Required', 'Please enter at least 100 credits for custom top-up.', 'info');
       return;
     }
 
@@ -180,7 +202,7 @@ export default function ClientDashboard() {
 
       const data = await res.json();
       if (!data.success) {
-        alert(data.error || 'Failed to create payment order');
+        showFeedback('Order Failed', data.error || 'Failed to create payment order', 'error');
         setIsProcessingPayment(false);
         return;
       }
@@ -210,15 +232,15 @@ export default function ClientDashboard() {
 
             const verifyData = await verifyRes.json();
             if (verifyData.success) {
-              alert(`🎉 Success! ${verifyData.message}`);
               setStats((prev) => ({ ...prev, creditsBalance: verifyData.creditsBalance }));
               setIsTopUpOpen(false);
               fetchSession();
+              showFeedback('Top-Up Successful! 🎉', verifyData.message, 'success');
             } else {
-              alert(`⚠️ Verification notice: ${verifyData.error}`);
+              showFeedback('Verification Notice', verifyData.error || 'Payment signature could not be verified.', 'error');
             }
           } catch (verErr: any) {
-            alert(`Payment verification error: ${verErr.message}`);
+            showFeedback('Verification Error', verErr.message || 'Error communicating with verification service.', 'error');
           }
         },
         prefill: {
@@ -233,7 +255,7 @@ export default function ClientDashboard() {
       const rzp = new window.Razorpay(options);
       rzp.open();
     } catch (err: any) {
-      alert(`Payment error: ${err.message}`);
+      showFeedback('Payment Error', err.message || 'An unexpected error occurred.', 'error');
     } finally {
       setIsProcessingPayment(false);
     }
@@ -671,11 +693,10 @@ export default function ClientDashboard() {
                   </div>
                   <div className="w-full sm:w-44">
                     <input
-                      type="number"
-                      step="50"
-                      min="100"
+                      type="text"
+                      inputMode="numeric"
                       value={customCredits}
-                      onChange={(e) => setCustomCredits(e.target.value)}
+                      onChange={(e) => setCustomCredits(e.target.value.replace(/\D/g, ''))}
                       placeholder="e.g. 1000"
                       className="w-full bg-[#0f141f] border border-blue-500/40 rounded-xl px-3 py-2 text-base font-mono font-bold text-white focus:outline-none focus:border-blue-500 text-right"
                     />
@@ -798,6 +819,34 @@ export default function ClientDashboard() {
                 <span>Download Spreadsheet</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modern In-App Notification Modal (Replaces ugly browser alert) */}
+      {feedbackModal.isOpen && (
+        <div className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-[#0f141f] border border-slate-800/90 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500" />
+            
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-4 bg-slate-800/80 border border-slate-700/50 text-2xl shadow-inner">
+              {feedbackModal.type === 'success' ? '🎉' : feedbackModal.type === 'error' ? '⚠️' : 'ℹ️'}
+            </div>
+
+            <h3 className="text-lg font-extrabold text-white mb-2 tracking-tight">
+              {feedbackModal.title}
+            </h3>
+
+            <p className="text-xs text-slate-400 mb-6 leading-relaxed">
+              {feedbackModal.message}
+            </p>
+
+            <button
+              onClick={() => setFeedbackModal((prev) => ({ ...prev, isOpen: false }))}
+              className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/30 transition active:scale-[0.98]"
+            >
+              Great, Continue
+            </button>
           </div>
         </div>
       )}
