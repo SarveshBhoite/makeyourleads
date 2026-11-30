@@ -20,6 +20,8 @@ import {
   Layers,
   ArrowUpRight,
   TrendingUp,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 interface UserItem {
@@ -58,6 +60,8 @@ export default function SuperAdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<'CLIENTS' | 'FINANCE'>('CLIENTS');
+  const [page, setPage] = useState(1);
+  const ITEMS_PER_PAGE = 50;
 
   // Top-up modal
   const [selectedUser, setSelectedUser] = useState<UserItem | null>(null);
@@ -152,6 +156,21 @@ export default function SuperAdminDashboard() {
     const q = search.toLowerCase();
     return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
   });
+
+  const filteredPurchases = purchases.filter((p) => {
+    const q = search.toLowerCase();
+    return (
+      (p.user?.name || '').toLowerCase().includes(q) ||
+      (p.user?.email || '').toLowerCase().includes(q) ||
+      (p.description || '').toLowerCase().includes(q)
+    );
+  });
+
+  const totalClientPages = Math.max(1, Math.ceil(filteredUsers.length / ITEMS_PER_PAGE));
+  const paginatedUsers = filteredUsers.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+
+  const totalFinancePages = Math.max(1, Math.ceil(filteredPurchases.length / ITEMS_PER_PAGE));
+  const paginatedPurchases = filteredPurchases.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   return (
     <div className="min-h-screen bg-[#07090e] text-slate-100 flex flex-col font-sans">
@@ -259,7 +278,10 @@ export default function SuperAdminDashboard() {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#0f141f] p-4 rounded-2xl border border-slate-800">
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setActiveTab('CLIENTS')}
+              onClick={() => {
+                setActiveTab('CLIENTS');
+                setPage(1);
+              }}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                 activeTab === 'CLIENTS'
                   ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
@@ -267,11 +289,14 @@ export default function SuperAdminDashboard() {
               }`}
             >
               <Users className="h-3.5 w-3.5" />
-              <span>Clients & Credits ({users.length})</span>
+              <span>Clients &amp; Credits ({users.length})</span>
             </button>
 
             <button
-              onClick={() => setActiveTab('FINANCE')}
+              onClick={() => {
+                setActiveTab('FINANCE');
+                setPage(1);
+              }}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                 activeTab === 'FINANCE'
                   ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
@@ -283,18 +308,19 @@ export default function SuperAdminDashboard() {
             </button>
           </div>
 
-          {activeTab === 'CLIENTS' && (
-            <div className="relative sm:w-64">
-              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
-              <input
-                type="text"
-                placeholder="Search name or email..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#151c2c] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-              />
-            </div>
-          )}
+          <div className="relative sm:w-72">
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
+            <input
+              type="text"
+              placeholder={activeTab === 'CLIENTS' ? 'Search client name or email...' : 'Search client, email, or plan...'}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              className="w-full bg-[#151c2c] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            />
+          </div>
         </div>
 
         {/* TAB 1: Clients & Credit Management Table */}
@@ -328,7 +354,7 @@ export default function SuperAdminDashboard() {
                       </td>
                     </tr>
                   ) : (
-                    filteredUsers.map((u) => (
+                    paginatedUsers.map((u) => (
                       <tr key={u.id} className="hover:bg-slate-800/30 transition">
                         <td className="py-3.5 px-4">
                           <div className="font-bold text-white">{u.name}</div>
@@ -401,6 +427,36 @@ export default function SuperAdminDashboard() {
                 </tbody>
               </table>
             </div>
+            {/* Pagination Footer */}
+            <div className="px-4 py-3 bg-[#151c2c] border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+              <span>
+                Showing <span className="font-bold text-white">{paginatedUsers.length}</span> of{' '}
+                <span className="font-bold text-white">{filteredUsers.length}</span> clients (Page{' '}
+                <span className="font-bold text-white">{page}</span> of{' '}
+                <span className="font-bold text-white">{totalClientPages}</span>)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  <span>Previous</span>
+                </button>
+                <span className="px-3 py-1 bg-slate-900 rounded-lg text-xs font-mono font-bold text-blue-400 border border-slate-800">
+                  {page} / {totalClientPages}
+                </span>
+                <button
+                  disabled={page >= totalClientPages}
+                  onClick={() => setPage((p) => Math.min(totalClientPages, p + 1))}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -426,7 +482,7 @@ export default function SuperAdminDashboard() {
                       </td>
                     </tr>
                   ) : (
-                    purchases.map((p) => (
+                    paginatedPurchases.map((p) => (
                       <tr key={p.id} className="hover:bg-slate-800/30 transition">
                         <td className="py-3.5 px-4">
                           <div className="font-bold text-white">{p.user?.name || 'Client'}</div>
@@ -453,6 +509,36 @@ export default function SuperAdminDashboard() {
                   )}
                 </tbody>
               </table>
+            </div>
+            {/* Pagination Footer */}
+            <div className="px-4 py-3 bg-[#151c2c] border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+              <span>
+                Showing <span className="font-bold text-white">{paginatedUsers.length}</span> of{' '}
+                <span className="font-bold text-white">{filteredUsers.length}</span> clients (Page{' '}
+                <span className="font-bold text-white">{page}</span> of{' '}
+                <span className="font-bold text-white">{totalClientPages}</span>)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  <span>Previous</span>
+                </button>
+                <span className="px-3 py-1 bg-slate-900 rounded-lg text-xs font-mono font-bold text-blue-400 border border-slate-800">
+                  {page} / {totalClientPages}
+                </span>
+                <button
+                  disabled={page >= totalClientPages}
+                  onClick={() => setPage((p) => Math.min(totalClientPages, p + 1))}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 text-xs font-semibold flex items-center gap-1"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
         )}

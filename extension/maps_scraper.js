@@ -225,6 +225,7 @@
     const maxScrollAttempts = 300;
     let staleScrolls = 0;
     let lastRenderedCount = 0;
+    let isFinalPass = false;
 
     chrome.runtime.sendMessage({
       action: 'SCRAPE_PROGRESS',
@@ -382,6 +383,11 @@
         }
       }
 
+      if (isFinalPass) {
+        console.log('[MakeYourLeads] Final pass over bottom listings complete.');
+        break;
+      }
+
       // Scroll container down
       if (feed && feed !== document.body) {
         feed.scrollTop += 900;
@@ -394,11 +400,11 @@
 
       await sleep(1000);
 
-      // Check if end of list reached
+      // Check if end of list reached — do one final pass so bottom-most cards aren't missed
       const endOfList = document.querySelector('.HlvSq, .pbTTYe');
       if (endOfList && (endOfList.innerText.includes("reached the end") || endOfList.innerText.includes("No more results"))) {
-        console.log('[MakeYourLeads] End of Google Maps results reached.');
-        break;
+        console.log('[MakeYourLeads] End of Google Maps results reached; running final pass.');
+        isFinalPass = true;
       }
 
       // Stop if 3 consecutive scrolls produce no new listings
