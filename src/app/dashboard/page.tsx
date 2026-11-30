@@ -23,7 +23,7 @@ import {
   CheckCircle2,
   X,
 } from 'lucide-react';
-import { CREDIT_PLANS, CreditPlan } from '@/lib/razorpay';
+import { CREDIT_PLANS, CreditPlan } from '@/lib/creditPlans';
 
 declare global {
   interface Window {
