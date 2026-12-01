@@ -4,13 +4,17 @@ import { AUTH_COOKIE_NAME, encodeSessionCookie } from '@/lib/auth';
 
 export async function POST(req: Request) {
   try {
-    const { email, password, name } = await req.json();
+    const { email, password, name, otp } = await req.json();
 
-    if (!email || !password || !name) {
-      return NextResponse.json({ success: false, error: 'All fields are required.' }, { status: 400 });
+    if (!email || !password || !name || !otp) {
+      return NextResponse.json(
+        { success: false, error: 'Name, email, password, and OTP verification code are required.' },
+        { status: 400 }
+      );
     }
 
     const cleanEmail = email.trim().toLowerCase();
+    const cleanOtp = otp.trim();
 
     const existing = await prisma.user.findUnique({
       where: { email: cleanEmail },
@@ -20,7 +24,29 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Account already exists with this email.' }, { status: 400 });
     }
 
-    // Default: 50 Free Welcome Credits for every new signup!
+    // Verify OTP
+    const token = await prisma.otpToken.findFirst({
+      where: {
+        email: cleanEmail,
+        code: cleanOtp,
+        purpose: 'SIGNUP',
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!token) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid or expired OTP code. Please check your inbox or resend.' },
+        { status: 400 }
+      );
+    }
+
+    await prisma.otpToken.deleteMany({
+      where: { email: cleanEmail, purpose: 'SIGNUP' },
+    });
+
+    // Default: 50 Free Welcome Credits for every new verified signup
     const newUser = await prisma.user.create({
       data: {
         email: cleanEmail,
@@ -31,7 +57,6 @@ export async function POST(req: Request) {
       },
     });
 
-    // Record welcome credit grant in ledger
     await prisma.creditLedger.create({
       data: {
         userId: newUser.id,

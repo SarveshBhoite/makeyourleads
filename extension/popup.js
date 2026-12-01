@@ -152,9 +152,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     'linkedInScrapedLeads',
     'linkedInSearchQuery'
   ], async (data) => {
-    // Default to the current origin if opened from app or localhost:3000 if developing
-    const defaultLiveUrl = 'http://localhost:3000';
-    if (data.serverUrl) {
+    const defaultLiveUrl = 'https://makeyourleads-ten.vercel.app';
+    if (data.serverUrl && !data.serverUrl.includes('localhost:3000')) {
       serverUrlInput.value = data.serverUrl;
     } else {
       serverUrlInput.value = defaultLiveUrl;

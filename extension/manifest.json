@@ -12,8 +12,7 @@
     "*://*.google.com/maps/*",
     "*://*.google.co.in/maps/*",
     "*://*.linkedin.com/*",
-    "http://localhost:3000/*",
-    "https://*.vercel.app/*",
+    "https://makeyourleads-ten.vercel.app/*",
     "https://makeyourleads.com/*"
   ],
   "icons": {

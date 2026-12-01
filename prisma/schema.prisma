@@ -78,3 +78,14 @@ model CreditLedger {
 
   @@index([userId])
 }
+
+model OtpToken {
+  id        String   @id @default(cuid())
+  email     String
+  code      String
+  purpose   String   // 'SIGNUP' | 'RESET_PASSWORD'
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email, purpose])
+}

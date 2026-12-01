@@ -86,7 +86,7 @@ export default function LandingPage() {
                 href="/signup"
                 className="px-5 py-3 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm"
               >
-                <span>Create Free Account (30 Credits)</span>
+                <span>Create Free Account (50 Credits)</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
 
