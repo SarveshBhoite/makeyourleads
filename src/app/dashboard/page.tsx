@@ -24,6 +24,7 @@ import {
   Puzzle,
 } from 'lucide-react';
 import { CREDIT_PLANS, CreditPlan } from '@/lib/creditPlans';
+import DateRangePicker from '@/components/DateRangePicker';
 
 declare global {
   interface Window {
@@ -555,22 +556,31 @@ export default function ClientDashboard() {
             <>
               {/* Crisp Toolbar */}
               <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-1.5 bg-[#FAFBFD] border border-slate-200 px-3 py-1.5 rounded-md text-xs">
-                  <span className="text-slate-500 font-medium">Channel:</span>
-                  <select
-                    value={sourceFilter}
-                    onChange={(e) => {
-                      const s = e.target.value as any;
-                      setSourceFilter(s);
-                      setPage(1);
-                      fetchLeads(1, s, searchQuery, startDate, endDate);
-                    }}
-                    className="bg-transparent text-[#0B132B] font-semibold focus:outline-none cursor-pointer"
-                  >
-                    <option value="ALL">All Sources</option>
-                    <option value="GOOGLE_MAPS">Google Maps</option>
-                    <option value="LINKEDIN">LinkedIn</option>
-                  </select>
+                {/* Custom Segmented Channel Switcher */}
+                <div className="inline-flex items-center rounded-md bg-[#FAFBFD] border border-slate-200 p-0.5 text-xs">
+                  {[
+                    { value: 'ALL', label: 'All' },
+                    { value: 'GOOGLE_MAPS', label: 'Maps' },
+                    { value: 'LINKEDIN', label: 'LinkedIn' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        const s = opt.value as any;
+                        setSourceFilter(s);
+                        setPage(1);
+                        fetchLeads(1, s, searchQuery, startDate, endDate);
+                      }}
+                      className={`px-3 py-1.5 rounded font-semibold transition ${
+                        sourceFilter === opt.value
+                          ? 'bg-[#0B132B] text-white shadow-sm'
+                          : 'text-slate-600 hover:text-[#0B132B]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="relative flex-1 min-w-[200px]">
@@ -584,50 +594,20 @@ export default function ClientDashboard() {
                       setPage(1);
                       fetchLeads(1, sourceFilter, e.target.value, startDate, endDate);
                     }}
-                    className="w-full bg-[#FAFBFD] border border-slate-200 rounded-md pl-9 pr-3 py-1.5 text-xs text-[#0B132B] placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white"
+                    className="w-full bg-[#FAFBFD] border border-slate-200 rounded-md pl-9 pr-3 py-1.5 text-xs text-[#0B132B] placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white transition"
                   />
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-[#FAFBFD] border border-slate-200 px-2.5 py-1 rounded-md text-xs">
-                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => {
-                      setStartDate(e.target.value);
-                      setPage(1);
-                      fetchLeads(1, sourceFilter, searchQuery, e.target.value, endDate);
-                    }}
-                    className="bg-transparent text-[#0B132B] text-[11px] font-mono focus:outline-none [color-scheme:light]"
-                    title="From Date"
-                  />
-                  <span className="text-slate-400">→</span>
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => {
-                      setEndDate(e.target.value);
-                      setPage(1);
-                      fetchLeads(1, sourceFilter, searchQuery, startDate, e.target.value);
-                    }}
-                    className="bg-transparent text-[#0B132B] text-[11px] font-mono focus:outline-none [color-scheme:light]"
-                    title="To Date"
-                  />
-                  {(startDate || endDate) && (
-                    <button
-                      onClick={() => {
-                        setStartDate('');
-                        setEndDate('');
-                        setPage(1);
-                        fetchLeads(1, sourceFilter, searchQuery, '', '');
-                      }}
-                      className="text-slate-400 hover:text-[#0B132B] ml-1"
-                      title="Clear dates"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
+                <DateRangePicker
+                  startDate={startDate}
+                  endDate={endDate}
+                  onChange={(s, e) => {
+                    setStartDate(s);
+                    setEndDate(e);
+                    setPage(1);
+                    fetchLeads(1, sourceFilter, searchQuery, s, e);
+                  }}
+                />
 
                 <button
                   onClick={() => fetchLeads(page, sourceFilter, searchQuery, startDate, endDate)}
