@@ -389,6 +389,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     URL.revokeObjectURL(url);
   }
 
+  function clearCurrentSessionLeads() {
+    latestLeads = [];
+    resultsBox.style.display = 'none';
+    if (currentPlatform === 'GOOGLE_MAPS') {
+      chrome.storage.local.remove(['mapsScrapedLeads', 'mapsSearchQuery']);
+    } else if (currentPlatform === 'LINKEDIN') {
+      chrome.storage.local.remove(['linkedInScrapedLeads', 'linkedInSearchQuery']);
+    }
+  }
+
   // OPTION 1: Save to Dashboard & Download CSV (Deducts credits, stores in CRM)
   syncAndDownloadBtn.addEventListener('click', async () => {
     if (latestLeads.length === 0) {
@@ -416,6 +426,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (data.success) {
         showModal('Sync Successful', `${data.message}\nRemaining Balance: ${data.creditsRemaining} Credits.`, '✅');
         downloadGeneratedCSV(latestLeads, latestQuery);
+        clearCurrentSessionLeads();
         await refreshAccountCredits(currentUserEmail, serverUrl);
       } else {
         showModal('Notice', data.error || 'Sync could not be completed.', '⚠️');
@@ -456,6 +467,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (data.success) {
         showModal('Direct Export', `${data.message}\nRemaining Balance: ${data.creditsRemaining} Credits.`, '✅');
         downloadGeneratedCSV(latestLeads, latestQuery);
+        clearCurrentSessionLeads();
         await refreshAccountCredits(currentUserEmail, serverUrl);
       } else {
         showModal('Notice', data.error || 'Could not verify credits.', '⚠️');
