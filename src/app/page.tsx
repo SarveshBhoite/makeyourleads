@@ -216,6 +216,28 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Social Proof Stats Strip */}
+      <section className="bg-[#0B132B] text-white border-b border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-2 lg:grid-cols-4 gap-8">
+          <div>
+            <div className="font-mono text-3xl sm:text-4xl font-extrabold text-white">50,000+</div>
+            <div className="text-xs text-slate-300 mt-1">Verified Leads Extracted</div>
+          </div>
+          <div>
+            <div className="font-mono text-3xl sm:text-4xl font-extrabold text-emerald-400">50+</div>
+            <div className="text-xs text-slate-300 mt-1">Active Agencies &amp; Teams</div>
+          </div>
+          <div>
+            <div className="font-mono text-3xl sm:text-4xl font-extrabold text-blue-400">99.2%</div>
+            <div className="text-xs text-slate-300 mt-1">Reachable Contact Rate</div>
+          </div>
+          <div>
+            <div className="font-mono text-3xl sm:text-4xl font-extrabold text-white">₹0</div>
+            <div className="text-xs text-slate-300 mt-1">Charged for Duplicates</div>
+          </div>
+        </div>
+      </section>
+
       {/* Architectural Capabilities Grid */}
       <section id="capabilities" className="py-20 bg-[#FAFBFD] border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -475,7 +497,19 @@ export default function LandingPage() {
           <div className="flex items-center gap-2.5">
             <Image src="/iconlogo.png" alt="MakeYourLeads" width={22} height={22} className="rounded" />
             <span className="font-semibold text-[#0B132B]">MakeYourLeads</span>
-            <span>• © {new Date().getFullYear()} All rights reserved.</span>
+            <span>•</span>
+            <span>
+              A product by{' '}
+              <a
+                href="https://www.elevate05.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#0B132B] font-bold hover:text-blue-600 hover:underline transition"
+              >
+                Elevate05
+              </a>
+            </span>
+            <span>• © {new Date().getFullYear()}</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-5 font-medium">
             <Link href="/google-maps-scraper" className="hover:text-[#0B132B]">
