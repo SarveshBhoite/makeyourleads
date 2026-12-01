@@ -6,7 +6,18 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
-      allow: ['/', '/login', '/signup', '/privacy', '/terms', '/refund-policy', '/contact'],
+      allow: [
+        '/',
+        '/google-maps-scraper',
+        '/linkedin-scraper',
+        '/pricing',
+        '/login',
+        '/signup',
+        '/privacy',
+        '/terms',
+        '/refund-policy',
+        '/contact',
+      ],
       disallow: ['/dashboard', '/admin', '/api/'],
     },
     sitemap: `${baseUrl}/sitemap.xml`,

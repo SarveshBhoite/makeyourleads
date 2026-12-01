@@ -478,6 +478,15 @@ export default function LandingPage() {
             <span>• © {new Date().getFullYear()} All rights reserved.</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-5 font-medium">
+            <Link href="/google-maps-scraper" className="hover:text-[#0B132B]">
+              Maps Scraper
+            </Link>
+            <Link href="/linkedin-scraper" className="hover:text-[#0B132B]">
+              LinkedIn Scraper
+            </Link>
+            <Link href="/pricing" className="hover:text-[#0B132B]">
+              Pricing
+            </Link>
             <Link href="/privacy" className="hover:text-[#0B132B]">
               Privacy Policy
             </Link>

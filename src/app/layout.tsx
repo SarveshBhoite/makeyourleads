@@ -23,9 +23,33 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'MakeYourLeads | High-Volume B2B & Google Maps Lead Scraping Platform',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') || 'https://makeyourleads-ten.vercel.app'),
+  title: 'MakeYourLeads | Google Maps & LinkedIn B2B Lead Scraper Chrome Extension',
   description:
-    'Extract verified business phone numbers, mobile contacts, and decision-maker emails from Google Maps and LinkedIn. Zero duplicate charges.',
+    'Extract verified business phone numbers, WhatsApp contacts, and decision-maker emails from Google Maps and LinkedIn. Real-time duplicate protection and 1-click Excel CSV export.',
+  keywords: [
+    'google maps scraper',
+    'google maps lead extractor',
+    'linkedin lead extractor',
+    'b2b lead generation',
+    'phone number scraper chrome extension',
+    'makeyourleads',
+  ],
+  openGraph: {
+    title: 'MakeYourLeads | Google Maps & LinkedIn B2B Lead Scraper',
+    description:
+      'Extract verified business phone numbers and decision-maker contacts from Google Maps and LinkedIn with zero duplicate charges.',
+    siteName: 'MakeYourLeads',
+    type: 'website',
+    images: ['/fulllogo.png'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'MakeYourLeads | Google Maps & LinkedIn B2B Lead Scraper',
+    description:
+      'Extract verified business phone numbers and decision-maker contacts from Google Maps and LinkedIn.',
+    images: ['/fulllogo.png'],
+  },
   icons: {
     icon: '/iconlogo.png',
     shortcut: '/iconlogo.png',
