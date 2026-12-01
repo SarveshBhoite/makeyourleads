@@ -894,7 +894,7 @@ export default function ClientDashboard() {
             </div>
 
             {!isCustomMode ? (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
                 {CREDIT_PLANS.map((plan) => (
                   <div
                     key={plan.id}

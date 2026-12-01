@@ -9,6 +9,13 @@ export interface CreditPlan {
 
 export const CREDIT_PLANS: CreditPlan[] = [
   {
+    id: 'plan_micro',
+    name: 'Micro Pack',
+    credits: 200,
+    priceInr: 299,
+    badge: '₹1.50 / Lead',
+  },
+  {
     id: 'plan_starter',
     name: 'Starter Pack',
     credits: 700,
