@@ -69,6 +69,20 @@ export default function RootLayout({
     <html lang="en" className={`${bricolage.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}>
       <head>
         <link rel="icon" href="/iconlogo.png" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'Organization',
+              name: 'MakeYourLeads',
+              url: 'https://makeyourleads-ten.vercel.app',
+              logo: 'https://makeyourleads-ten.vercel.app/iconlogo.png',
+              image: 'https://makeyourleads-ten.vercel.app/fulllogo.png',
+              sameAs: ['https://www.elevate05.com/'],
+            }),
+          }}
+        />
       </head>
       <body className="bg-[#FAFBFD] text-[#0B132B] font-sans antialiased min-h-screen selection:bg-blue-600 selection:text-white">
         {children}
