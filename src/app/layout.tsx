@@ -50,6 +50,9 @@ export const metadata: Metadata = {
       'Extract verified business phone numbers and decision-maker contacts from Google Maps and LinkedIn.',
     images: ['/fulllogo.png'],
   },
+  verification: {
+    google: '6i8F12LDXBA329d1AYzT23z00gAL_N3DKNgG57l3xaE',
+  },
   icons: {
     icon: '/iconlogo.png',
     shortcut: '/iconlogo.png',
