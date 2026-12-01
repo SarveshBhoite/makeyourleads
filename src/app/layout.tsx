@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import './globals.css';
 
 const bricolage = Bricolage_Grotesque({
@@ -43,6 +45,8 @@ export default function RootLayout({
       </head>
       <body className="bg-[#FAFBFD] text-[#0B132B] font-sans antialiased min-h-screen selection:bg-blue-600 selection:text-white">
         {children}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

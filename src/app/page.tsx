@@ -301,39 +301,85 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Workflow Pipeline */}
-      <section id="workflow" className="py-16 bg-white border-b border-slate-200">
+      {/* Workflow Pipeline & Visual Setup Demo */}
+      <section id="workflow" className="py-20 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="mb-10">
-            <div className="font-mono text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
-              HOW IT WORKS
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+            <div>
+              <div className="font-mono text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+                HOW IT WORKS
+              </div>
+              <h2 className="font-display text-3xl font-extrabold text-[#0B132B] tracking-tight">
+                Account + Chrome Extension = Instant Leads
+              </h2>
+              <p className="text-sm text-slate-600 mt-2 max-w-2xl">
+                The Chrome extension requires a linked MakeYourLeads account to run, and your dashboard is where all extracted leads are stored, filtered, and exported.
+              </p>
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B132B]">
-              Three steps from browser search to dialer sheet
-            </h2>
+            <a
+              href="/makeyourleads-extension.zip"
+              download
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Download Extension (.zip)</span>
+            </a>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-lg border border-slate-200 bg-[#FAFBFD]">
-              <div className="font-mono text-xs font-bold text-blue-600 mb-3">01 / INSTALL</div>
-              <h3 className="font-display text-base font-bold text-[#0B132B] mb-1.5">Link Chrome Extension</h3>
-              <p className="text-sm text-slate-600">
-                Download the extension bundle, load it in Chrome, and connect your MakeYourLeads email in seconds.
-              </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="p-6 rounded-lg border border-slate-200 bg-[#FAFBFD] flex flex-col justify-between">
+              <div>
+                <div className="font-mono text-xs font-bold text-blue-600 mb-3">01 / ACCOUNT</div>
+                <h3 className="font-display text-base font-bold text-[#0B132B] mb-2">Create Free Account</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Sign up with your email and verify via 6-digit OTP. You get <strong>50 free credits</strong> immediately to test the system.
+                </p>
+              </div>
+              <Link href="/signup" className="mt-4 text-xs font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
+                <span>Sign up now</span>
+                <ArrowRight className="h-3 w-3" />
+              </Link>
             </div>
-            <div className="p-6 rounded-lg border border-slate-200 bg-[#FAFBFD]">
-              <div className="font-mono text-xs font-bold text-blue-600 mb-3">02 / EXTRACT</div>
-              <h3 className="font-display text-base font-bold text-[#0B132B] mb-1.5">Run on Maps or LinkedIn</h3>
-              <p className="text-sm text-slate-600">
-                Run any search query, set your target count, and let the extractor gather verified contacts while skipping saved duplicates.
-              </p>
+
+            <div className="p-6 rounded-lg border border-slate-200 bg-[#FAFBFD] flex flex-col justify-between">
+              <div>
+                <div className="font-mono text-xs font-bold text-blue-600 mb-3">02 / EXTENSION</div>
+                <h3 className="font-display text-base font-bold text-[#0B132B] mb-2">Install in Chrome</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Download &amp; unzip <code className="font-mono text-[11px] bg-slate-200/70 px-1 rounded">makeyourleads-extension.zip</code>. Open <code className="font-mono text-[11px] bg-slate-200/70 px-1 rounded">chrome://extensions</code>, turn on <strong>Developer mode</strong>, and click <strong>Load unpacked</strong>.
+                </p>
+              </div>
+              <a href="/makeyourleads-extension.zip" download className="mt-4 text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1">
+                <Download className="h-3 w-3" />
+                <span>Download zip</span>
+              </a>
             </div>
-            <div className="p-6 rounded-lg border border-slate-200 bg-[#FAFBFD]">
-              <div className="font-mono text-xs font-bold text-blue-600 mb-3">03 / EXPORT</div>
-              <h3 className="font-display text-base font-bold text-[#0B132B] mb-1.5">Filter &amp; Export CSV</h3>
-              <p className="text-sm text-slate-600">
-                Review leads in your cloud workspace, filter by date or query, and export spreadsheet-ready CSV files.
-              </p>
+
+            <div className="p-6 rounded-lg border border-slate-200 bg-[#FAFBFD] flex flex-col justify-between">
+              <div>
+                <div className="font-mono text-xs font-bold text-blue-600 mb-3">03 / EXTRACT</div>
+                <h3 className="font-display text-base font-bold text-[#0B132B] mb-2">Link Email &amp; Scrape</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Open Google Maps or LinkedIn Search, link your MakeYourLeads email inside the extension popup, set your target count, and click <strong>Scrape</strong>.
+                </p>
+              </div>
+              <span className="mt-4 font-mono text-[10px] font-semibold text-slate-500">
+                REQUIRES LINKED ACCOUNT
+              </span>
+            </div>
+
+            <div className="p-6 rounded-lg border border-slate-200 bg-[#FAFBFD] flex flex-col justify-between">
+              <div>
+                <div className="font-mono text-xs font-bold text-blue-600 mb-3">04 / DASHBOARD</div>
+                <h3 className="font-display text-base font-bold text-[#0B132B] mb-2">Sync &amp; Export CSV</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Click <strong>Save to Dashboard</strong> to store leads in your cloud CRM. Filter by date or query, and export formula-safe Excel CSVs.
+                </p>
+              </div>
+              <Link href="/dashboard" className="mt-4 text-xs font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
+                <span>Open dashboard</span>
+                <ArrowRight className="h-3 w-3" />
+              </Link>
             </div>
           </div>
         </div>
@@ -431,15 +477,21 @@ export default function LandingPage() {
             <span className="font-semibold text-[#0B132B]">MakeYourLeads</span>
             <span>• © {new Date().getFullYear()} All rights reserved.</span>
           </div>
-          <div className="flex items-center gap-6 font-medium">
-            <Link href="/login" className="hover:text-[#0B132B]">
-              Sign in
+          <div className="flex flex-wrap items-center justify-center gap-5 font-medium">
+            <Link href="/privacy" className="hover:text-[#0B132B]">
+              Privacy Policy
             </Link>
-            <Link href="/signup" className="hover:text-[#0B132B]">
-              Create account
+            <Link href="/terms" className="hover:text-[#0B132B]">
+              Terms of Service
+            </Link>
+            <Link href="/refund-policy" className="hover:text-[#0B132B]">
+              Refund Policy
+            </Link>
+            <Link href="/contact" className="hover:text-[#0B132B]">
+              Contact
             </Link>
             <a href="/makeyourleads-extension.zip" download className="hover:text-[#0B132B]">
-              Download extension
+              Download Extension
             </a>
           </div>
         </div>
