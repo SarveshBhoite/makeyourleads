@@ -12,6 +12,7 @@
     "*://*.google.com/maps/*",
     "*://*.google.co.in/maps/*",
     "*://*.linkedin.com/*",
+    "https://makeyourleads.elevate05.com/*",
     "https://makeyourleads-ten.vercel.app/*",
     "https://makeyourleads.com/*"
   ],

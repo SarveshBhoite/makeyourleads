@@ -23,7 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') || 'https://makeyourleads-ten.vercel.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') || 'https://makeyourleads.elevate05.com'),
   title: 'MakeYourLeads | Google Maps & LinkedIn B2B Lead Scraper Chrome Extension',
   description:
     'Extract verified business phone numbers, WhatsApp contacts, and decision-maker emails from Google Maps and LinkedIn. Real-time duplicate protection and 1-click Excel CSV export.',
@@ -76,9 +76,9 @@ export default function RootLayout({
               '@context': 'https://schema.org',
               '@type': 'Organization',
               name: 'MakeYourLeads',
-              url: 'https://makeyourleads-ten.vercel.app',
-              logo: 'https://makeyourleads-ten.vercel.app/iconlogo.png',
-              image: 'https://makeyourleads-ten.vercel.app/fulllogo.png',
+              url: 'https://makeyourleads.elevate05.com',
+              logo: 'https://makeyourleads.elevate05.com/iconlogo.png',
+              image: 'https://makeyourleads.elevate05.com/fulllogo.png',
               sameAs: ['https://www.elevate05.com/'],
             }),
           }}
