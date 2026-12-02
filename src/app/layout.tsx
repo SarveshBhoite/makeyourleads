@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     images: ['/fulllogo.png'],
   },
   verification: {
-    google: '6i8F12LDXBA329d1AYzT23z00gAL_N3DKNgG57l3xaE',
+    google: 'OxqEznikfB9Hb3LVPIgA8L2TGrs7-MhyQGDyEemL12A',
   },
   icons: {
     icon: '/iconlogo.png',
