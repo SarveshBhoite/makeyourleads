@@ -19,8 +19,43 @@ export const metadata: Metadata = {
 };
 
 export default function LinkedInScraperPage() {
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'How does MakeYourLeads extract LinkedIn contact details?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'When you run a LinkedIn People Search and click Scrape LinkedIn Decision Makers in the extension, MakeYourLeads reads the visible search cards and checks available contact-info overlays, saving only profiles that have a phone number or email.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Will I be charged if a LinkedIn profile has no phone or email?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'No. Profiles without a verified phone number or email address are automatically skipped and never consume credits.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Can I export my LinkedIn leads to Excel?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. You can either download a direct CSV from the extension or save leads to your MakeYourLeads cloud dashboard and export filtered Excel-safe CSVs anytime.',
+        },
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-[#FAFBFD] text-[#0B132B] flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
       <header className="bg-white border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link href="/">

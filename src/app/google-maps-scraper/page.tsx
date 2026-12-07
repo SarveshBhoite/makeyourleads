@@ -20,8 +20,43 @@ export const metadata: Metadata = {
 };
 
 export default function GoogleMapsScraperPage() {
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'How do I extract phone numbers from Google Maps to Excel?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Create a free MakeYourLeads account, download and load our Chrome extension, search for any business category on Google Maps, and click Scrape Google Maps Leads. Once complete, save to your dashboard and click Export CSV to download an Excel-ready spreadsheet.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'What happens if I scrape the same Google Maps query twice?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Our extension checks your MakeYourLeads database in real time and skips any business already saved in your account. You are never charged credits for duplicate leads.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Do my purchased credits expire?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'No. Whether you start with 50 free trial credits, buy a credit pack, or top up a custom amount at ₹1.50/lead, your credits never expire.',
+        },
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-[#FAFBFD] text-[#0B132B] flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
       <header className="bg-white border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link href="/">
