@@ -1,0 +1,27 @@
+# MakeYourLeads
+
+> High-volume B2B lead generation SaaS and Chrome Extension for extracting verified business phone numbers from Google Maps and decision-maker contacts from LinkedIn, with real-time duplicate protection and 1-click Excel CSV export.
+
+A product by [Elevate05](https://www.elevate05.com/).
+
+## Key Features
+- **Google Maps Lead Scraper**: Automatically scrolls Google Maps search results, inspects detail panels when phone numbers are hidden, strips link artifacts, and extracts Business Name, Phone/WhatsApp, Website, Address, and Google Rating.
+- **LinkedIn Decision Maker Extractor**: Extracts phone numbers, emails, and profile URLs from LinkedIn People Search across pages, skipping profiles without reachable contact details.
+- **Real-Time Duplicate Protection**: Checks the user's saved CRM in real time while scraping and bypasses already-saved leads at ₹0 cost.
+- **Pay-As-You-Go Credits**: Credits never expire. No monthly subscriptions.
+- **Formula-Safe Excel CSV Export**: Exports filtered leads by source, keyword, or date range with phone number formula-escaping.
+
+## Pricing (INR)
+- **Free Trial**: 50 free verified lead credits on email-verified signup.
+- **Micro Pack**: ₹299 for 200 leads (₹1.50/lead).
+- **Starter Pack**: ₹999 for 700 leads (₹1.42/lead).
+- **Growth Pack**: ₹2,999 for 2,500 leads (₹1.20/lead).
+- **Agency Scale**: ₹7,999 for 10,000 leads (₹0.80/lead).
+- **Custom Top-Up**: Any custom quantity starting from 100 credits at ₹1.50/lead.
+
+## Public Pages
+- [Home](https://makeyourleads.elevate05.com/): Overview, workflow, and live preview.
+- [Google Maps Scraper](https://makeyourleads.elevate05.com/google-maps-scraper): Extract phone numbers from Google Maps to Excel.
+- [LinkedIn Scraper](https://makeyourleads.elevate05.com/linkedin-scraper): Extract B2B decision-maker contacts from LinkedIn.
+- [Pricing](https://makeyourleads.elevate05.com/pricing): Credit packs and custom top-up details.
+- [Contact](https://makeyourleads.elevate05.com/contact): Support at makeyourleadsofficial@gmail.com.
